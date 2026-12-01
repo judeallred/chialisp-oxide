@@ -1,6 +1,8 @@
 //! Cargo orchestrates Rust compilation; chialisp-oxide-driver extracts annotated exports.
+mod exec;
 mod options;
 mod registry;
+mod scaffold;
 mod source_receipt;
 
 use anyhow::{Context, Result, ensure};
@@ -162,18 +164,34 @@ fn main() -> Result<()> {
     if let Some(result) = registry::dispatch(&args) {
         return result;
     }
-    let args = args
+    let mut args = args
         .into_iter()
         .map(|arg| {
-            arg.into_string().map_err(|_| {
-                anyhow::anyhow!("build/check arguments must be UTF-8 in this prototype")
-            })
+            arg.into_string()
+                .map_err(|_| anyhow::anyhow!("arguments must be UTF-8 in this prototype"))
         })
         .collect::<Result<Vec<_>>>()?;
+    if args.first().is_some_and(|arg| arg == "chialisp-oxide") {
+        args.remove(0);
+    }
+    match args.first().map(String::as_str) {
+        Some("new") => return scaffold::main(&args[1..]),
+        Some("run") => return exec::run(&args[1..]),
+        Some("spend") => return exec::spend(&args[1..]),
+        Some("test-key") => return exec::test_key(&args[1..]),
+        _ => {}
+    }
     let Some(options) = options::Options::parse(args)? else {
         usage();
         return Ok(());
     };
+    build(options, false)?;
+    Ok(())
+}
+
+/// Check or build the selected library. A successful build returns the path of
+/// its newly published immutable bundle manifest.
+fn build(options: options::Options, quiet: bool) -> Result<Option<PathBuf>> {
     reject_existing_wrappers()?;
     let driver = std::env::var_os("CHIALISP_OXIDE_DRIVER")
         .map(PathBuf::from)
@@ -274,6 +292,7 @@ fn main() -> Result<()> {
             .arg("--manifest-path")
             .arg(&package.manifest_path)
             .args(&options.clean)
+            .args(quiet.then_some("--quiet"))
             .env("RUSTC", &rustc)
             .status()?
             .success(),
@@ -405,6 +424,7 @@ fn main() -> Result<()> {
             package.name
         );
         std::fs::remove_dir_all(work)?;
+        Ok(None)
     } else {
         let files = source_receipt::publication_files(&exports, receipt.as_ref())?;
         source_receipt::check_publication_files(&work, &files)?;
@@ -435,18 +455,25 @@ fn main() -> Result<()> {
         )?;
         std::fs::rename(pointer, output.join("latest.json"))?;
         std::fs::remove_dir_all(work)?;
-        println!(
-            "Built {} CLVM entry functions (WIP prototype).\nManifest: {}",
-            entries.len(),
-            bundle.join("manifest.json").display()
-        );
+        if !quiet {
+            println!(
+                "Built {} CLVM entry functions (WIP prototype).\nManifest: {}",
+                entries.len(),
+                bundle.join("manifest.json").display()
+            );
+        }
+        Ok(Some(bundle.join("manifest.json")))
     }
-    Ok(())
 }
 
 fn usage() {
     println!(
         "WIP prototype — not ready for use. No crates are published.\n\
+        cargo chialisp-oxide new PATH                      create a puzzle package\n\
+        cargo chialisp-oxide run [EXPORT --solution '(...)']  build, then execute an export in the CLVM\n\
+        cargo chialisp-oxide spend EXPORT --solution '(...)'  build, then spend a simulator coin locked by it\n\
+        cargo chialisp-oxide test-key NAME                 print a public throwaway BLS test key\n\
+        Each of those commands explains its options with --help.\n\n\
         cargo chialisp-oxide build|check [--lib] [-p NAME] [--manifest-path PATH]\n\
         \x20   [--features FEATURES] [--all-features] [--no-default-features]\n\
         \x20   [--locked|--offline|--frozen] [--release|--profile NAME] [-j N] [-v|-q]\n\

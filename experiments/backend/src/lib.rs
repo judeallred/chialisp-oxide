@@ -251,6 +251,71 @@ pub fn artifact(backend: &str, optimize: bool, bytes: &[u8]) -> Result<Artifact>
         disassembly: rue_clvm::disassemble_program(&a, ptr),
     })
 }
+/// Serialize a CLVM value written in the assembler's text form, such as a solution.
+pub fn assemble_value(text: &str) -> Result<Vec<u8>> {
+    let mut a = Allocator::new();
+    let ptr = rue_clvm::assemble(&mut a, text)?;
+    Ok(node_to_bytes(&a, ptr)?)
+}
+/// Render serialized CLVM data (for example returned conditions) as text.
+/// Nothing is interpreted as an operator or as text: nil prints as `()`, a
+/// minimally encoded integer of at most eight bytes as decimal, and any other
+/// atom (hashes, keys, padded numbers) as `0x` hex.
+pub fn disassemble_value(bytes: &[u8]) -> Result<String> {
+    use clvmr::allocator::SExp;
+    fn atom(bytes: &[u8]) -> String {
+        let minimal = match bytes {
+            [] => return "()".into(),
+            [0x00] => false,
+            [0x00, next, ..] => next & 0x80 != 0,
+            [0xff, next, ..] => next & 0x80 == 0,
+            _ => true,
+        };
+        if !minimal || bytes.len() > 8 {
+            return format!("0x{}", hex::encode(bytes));
+        }
+        let mut value = if bytes[0] & 0x80 != 0 { -1i128 } else { 0 };
+        for byte in bytes {
+            value = (value << 8) | i128::from(*byte);
+        }
+        value.to_string()
+    }
+    // Iterative, so a deep attacker-shaped tree cannot overflow the host stack.
+    enum Step {
+        Node(NodePtr),
+        Tail(NodePtr),
+    }
+    let mut a = Allocator::new();
+    let root = node_from_bytes(&mut a, bytes)?;
+    let mut out = String::new();
+    let mut stack = vec![Step::Node(root)];
+    while let Some(step) = stack.pop() {
+        match step {
+            Step::Node(node) => match a.sexp(node) {
+                SExp::Atom => out.push_str(&atom(a.atom(node).as_ref())),
+                SExp::Pair(first, rest) => {
+                    out.push('(');
+                    stack.push(Step::Tail(rest));
+                    stack.push(Step::Node(first));
+                }
+            },
+            Step::Tail(node) => match a.sexp(node) {
+                SExp::Atom if a.atom(node).as_ref().is_empty() => out.push(')'),
+                SExp::Atom => {
+                    out.push_str(" . ");
+                    out.push_str(&atom(a.atom(node).as_ref()));
+                    out.push(')');
+                }
+                SExp::Pair(first, rest) => {
+                    out.push(' ');
+                    stack.push(Step::Tail(rest));
+                    stack.push(Step::Node(first));
+                }
+            },
+        }
+    }
+    Ok(out)
+}
 pub fn backends() -> Result<Vec<(&'static str, bool, Vec<u8>)>> {
     Ok(vec![
         ("reference_clvm", false, reference()?),
@@ -259,4 +324,27 @@ pub fn backends() -> Result<Vec<(&'static str, bool, Vec<u8>)>> {
         ("direct_lir", false, compile_lir(false)?),
         ("direct_lir", true, compile_lir(true)?),
     ])
+}
+
+#[cfg(test)]
+mod value_text_tests {
+    use super::{assemble_value, disassemble_value};
+
+    #[test]
+    fn values_render_as_numbers_hex_and_explicit_tails() {
+        for (source, expected) in [
+            ("()", "()"),
+            ("(73 1000)", "(73 1000)"),
+            ("(1 -1 -129 0x0001 0x00)", "(1 -1 -129 0x0001 0x00)"),
+            (
+                "((51 0x4242424242424242424242424242424242424242424242424242424242424242 101) ())",
+                "((51 0x4242424242424242424242424242424242424242424242424242424242424242 101) ())",
+            ),
+            ("(1 2 . 3)", "(1 2 . 3)"),
+            ("(() . ())", "(())"),
+        ] {
+            let bytes = assemble_value(source).unwrap();
+            assert_eq!(disassemble_value(&bytes).unwrap(), expected, "{source}");
+        }
+    }
 }
