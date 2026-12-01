@@ -1,5 +1,27 @@
 # Project priorities
 
+- **December 1, 2026 direction: reach a shareable MVP before adding breadth.**
+  A newcomer should understand the claim in a minute and write, run and
+  simulator-spend their own puzzle in ten. Until that ships and two or three
+  outside people have tried it, prefer, in order: the first-run path
+  (`cargo chialisp-oxide new|run|spend`, install without a clone, the
+  out-of-tree CI job), the Rust-subset cliffs that real authoring trials hit
+  (with diagnostics that say what to write instead), a short honest front door
+  (README, landing page, quickstart), and finishing the CAT-in-Sage tutorial
+  (#13). Do not add new corpus puzzles, tracks, proof lanes or studies in this
+  phase. The registry (#21), GUI/live lifecycle (#12), chain-space studies
+  (#22, #23), EVM/Solana lessons (#18, #19), XCHandles (#15), continuations
+  (#16), games (#11) and optimizer work (#6) are deferred, not cancelled;
+  publish the measured size gap plainly instead of chasing it now. The older
+  entries below record how the project got here.
+- Keep `README.md` short. Detailed counts and claim scope belong in
+  `docs/evidence-summary.md`, `docs/roadmap.md` and the generated site pages.
+- CI has two workflows. "Quick checks" runs on every push and pull request:
+  formatting, Clippy, the Cargo subcommand's tests and the README's from-Git
+  first-run on Linux and macOS. "Compiler and verification" is the complete
+  evidence replay; it runs for `main`, where Pages waits for it, and on demand
+  with `gh workflow run check.yml --ref BRANCH`. Run it for a branch that
+  changes compiler, corpus or evidence files before merging to `main`.
 - Follow the owner's October 20 direction: correctness, readable Rust authoring,
   validated puzzle coverage, security testing, and documentation take priority
   over further compiler cost optimization.
