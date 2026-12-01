@@ -1,16 +1,16 @@
 ---
-title: Chialisp Oxide — WIP prototype
-description: WIP prototype. Not ready for use. Do not use for real funds or production puzzles.
+title: Chialisp Oxide — Chia puzzles in real Rust
+description: WIP prototype. Not ready for use. Write Chia puzzles as ordinary Rust functions and compile them to CLVM.
 template: splash
 hero:
-  title: WIP prototype — not ready for use
-  tagline: Do not use for real funds or production puzzles. Explore an experimental Cargo workflow with annotated Rust functions, a restricted CLVM subset, and inspectable test evidence. The compiler and authoring interface remain prototypes.
+  title: Chia puzzles in real Rust
+  tagline: WIP prototype — not ready for use, and never for real funds. Write a puzzle as an ordinary Rust function, test it with cargo, compile it to CLVM, and spend it in a local simulator.
   actions:
-    - text: Start learning Chia puzzles
-      link: /chialisp-oxide/start/introduction/
+    - text: Write your first puzzle
+      link: /chialisp-oxide/start/quickstart/
       icon: right-arrow
-    - text: Review experimental evidence
-      link: /chialisp-oxide/lab/
+    - text: New to Chia? Start with the coin model
+      link: /chialisp-oxide/start/coin-model/
       variant: secondary
 ---
 
@@ -21,25 +21,31 @@ import { totals } from '../../lib/data';
 
 <div className="oxide-home">
 
-<p className="eyebrow">Compiler experiments / executable documentation</p>
+<p className="eyebrow">Rust → CLVM compiler prototype</p>
 
-## Build your first understanding, then your first puzzle
+## A puzzle is a function
 
-Start with [the Chia coin model](/chialisp-oxide/start/coin-model/): what a coin
-commits to, what a solution supplies, and how returned conditions control a
-spend. Then [build a normal Cargo library](/chialisp-oxide/start/quickstart/) and
-follow [the path from a build to a coin spend](/chialisp-oxide/start/build-to-spend/).
-The local exercises need no wallet. Compiling creates an artifact; funding its
-puzzle hash creates a coin. The live tooling currently supports specific reviewed
-recipes rather than arbitrary compiled puzzles.
+`rustc` checks the types, `cargo test` runs the function natively, and
+`cargo chialisp-oxide` compiles the same function to CLVM through Rue's backend.
+The solution is attacker-controlled, so the compiled program decodes it
+strictly before your code runs.
 
-<EvidenceSummary />
+```rust
+#[chialisp_oxide::puzzle]
+pub fn pay(amount: Amount) -> (AssertMyAmount, CreateCoin) {
+    assert!(amount.is_at_most(PAYMENT_CAP));
+    (assert_my_amount(COIN_AMOUNT), create_coin(RECIPIENT, amount))
+}
+```
 
-## From a Rust function to a simulated coin spend
+```sh
+cargo chialisp-oxide new my-puzzle && cd my-puzzle
+cargo test
+cargo chialisp-oxide run pay --solution '(101)'
+cargo chialisp-oxide spend pay --solution '(101)'
+```
 
-Rust handles names, types, and borrow checks. chialisp-oxide lowers a deliberately small
-subset of checked MIR into a pure IR. Rue optimizes the result and emits CLVM.
-Independent Chialisp and Rue source compilations, plus a ledger simulator, make the result inspectable.
+[Install the tools and follow the quickstart →](/chialisp-oxide/start/quickstart/)
 
 <div className="pipeline" aria-label="Compiler pipeline">
   <div><span>01 / CHECK</span><strong>Real Rust</strong><small>rustc analysis, types, and borrow checking</small></div>
@@ -48,38 +54,40 @@ Independent Chialisp and Rue source compilations, plus a ledger simulator, make 
   <div><span>04 / VERIFY</span><strong>Actual spends</strong><small>Differential execution and coin-set validation</small></div>
 </div>
 
-## A payment you can read—and challenge
+## Compared with Chialisp and Rue, side by side
 
-This fixture pays a fixed destination and requires a 1,000-mojo input coin.
-It is permissionless: a fixed recipient does not imply an owner signature.
-The longer Chialisp reference makes its untrusted-solution checks explicit.
+Every puzzle in the laboratory has hand-written Chialisp and Rue sources for
+the same policy, compiled independently and run on the same inputs. This one
+pays a fixed destination from a 1,000-mojo coin. It is permissionless: a fixed
+recipient does not imply an owner signature.
 
 <SourceComparison slug="fixed-payment" />
 
 <a href="/chialisp-oxide/lab/fixed-payment/">Inspect this puzzle’s compiled artifacts and adversarial cases →</a>
 
-## First canonical tutorial ports
+<EvidenceSummary />
 
-The corpus includes {totals.canonicalExpressionPorts} exact closed expressions from the
-pinned Chialisp Intro, alongside {totals.originalExamples} original teaching
-fixtures. Their Rust exports preserve the originals’ ignored environments;
-the Chialisp sources receive no module wrapper. [Follow the Intro
-walkthrough](/chialisp-oxide/tutorials/canonical-intro/) to compare sources,
-outputs, costs, and recorded tree hashes. These examples do not complete the
-primer or a CHIP migration.
+## What it costs today
 
-All three closed Intro expressions now reproduce the original Chialisp bytes
-and 20-unit VM cost. [Inspect the optimizer and retained before/after
-measurements](/chialisp-oxide/reference/optimization/) for all 21 puzzles.
-Input-dependent programs still carry overhead; these finite measurements do
-not establish general performance or compiler correctness.
+Small fixed policies compile to about the size of hand-written Chialisp. Ports
+of standard puzzles are two to four times larger, and puzzles with several
+spend paths are currently five to eighteen times larger. Module size is charged
+on chain, so this is the main compiler work ahead. Every
+[laboratory page](/chialisp-oxide/lab/) shows the exact bytes and VM costs for
+all three languages, and the [optimization guide](/chialisp-oxide/reference/optimization/)
+explains what the optimizer does and does not do yet.
 
-The [password-coin lesson](/chialisp-oxide/tutorials/password-coin/) preserves
-another original module and distinguishes its reusable code from a committed
-coin instance. It also demonstrates a policy weakness that Rust still permits:
-a disclosed password can authorize unsigned destination changes.
+## Errors that Rust makes impossible
 
-## Learn the policy. Inspect the evidence.
+These faulty Chialisp examples pass deliberately limited tests that assert exact
+outputs. A distinguishing input exposes each bug. The corresponding Rust source
+mistakes fail type or name checking before they can become CLVM, or are caught
+by a named later layer: a native overflow check or the compiled strict ABI.
+Rust does not make a policy correct: a forgotten signature still compiles.
+
+<ErrorStudySummary />
+
+## Learn by building
 
 <div className="chapter-grid">
   <a className="chapter" href="/chialisp-oxide/tutorials/first-payment/"><small>01 / START SMALL</small><strong>Your first payment</strong><p>Understand condition tuples, solution encodings, and the difference between a VM result and a valid spend.</p></a>
@@ -88,50 +96,27 @@ a disclosed password can authorize unsigned destination changes.
   <a className="chapter" href="/chialisp-oxide/coverage/"><small>04 / TRACK THE GAPS</small><strong>Follow the source inventory</strong><p>Browse tutorials and CHIPs with pinned provenance. Original teaching fixtures do not count as protocol migrations.</p></a>
 </div>
 
-## Errors that Rust makes impossible
+The laboratory holds {totals.puzzles} executable examples, from the
+{totals.canonicalExpressionPorts} closed expressions of the Chialisp Intro to
+canonical ports such as [pay-to-singleton](/chialisp-oxide/tutorials/p2-singleton/)
+and a [CAT TAIL](/chialisp-oxide/tutorials/cat-genesis-tail/), plus original
+teaching puzzles such as a [claim-or-refund payment](/chialisp-oxide/tutorials/boomerang/).
+Coming from another chain? See the tracks for
+[EVM](/chialisp-oxide/evm/) and [Solana](/chialisp-oxide/solana/) developers.
 
-These faulty Chialisp examples pass deliberately limited tests that assert exact
-outputs. A distinguishing input exposes each bug. The corresponding Rust source
-mistakes fail type or name checking before they can become CLVM, or are caught
-by a named later layer: a native overflow check or the compiled strict ABI.
+## What does not work yet
 
-<ErrorStudySummary />
-
-## Published puzzles and functionality gaps
-
-[Browse the published-source catalog](/chialisp-oxide/published/) to discover
-pinned Chialisp, Rue, and Rust files across official and community repositories.
-Discovery, working translations, and validated coin behavior remain separate.
-
-[The functionality map](/chialisp-oxide/reference/chialisp-functionality/)
-shows what this compiler supports and what remains missing. General Rust
-expressibility is not a proof of compiler parity. Borrowed raw trees now support
-a [canonical program factory](/chialisp-oxide/tutorials/p2-conditions/), with explicit
-whole-tree input and produced-program tests. [Recursive Rust tree processing](/chialisp-oxide/tutorials/recursive-trees/)
-now has finite native and three-language execution comparisons. The
-[published list-helper adapter](/chialisp-oxide/tutorials/last-list-element/)
-shows ordinary Rust slice patterns, exact byte preservation, and pinned helper
-provenance without claiming a whole-library port. The
-[owned prefix lesson](/chialisp-oxide/tutorials/prefix-list/) adds new pair nodes
-with ordinary Rust moves and an opt-in SDK feature. Separate Lean algorithm
-theorems and a finite execution bridge appear in the
-[formal guide](/chialisp-oxide/verification/formal/). The
-[byte-comparison lesson](/chialisp-oxide/tutorials/atom-not-equal/) uses ordinary
-Rust equality while preserving every atom byte and checking its input shape.
-The separate [tree-hash lesson](/chialisp-oxide/tutorials/sha256tree/) uses a
-reviewed SHA-256 bridge with exact atom bytes and an explicit raw-tree contract.
-Unbounded integers, other cryptographic operators, a general public curry API
-and runtime program evaluation remain work. The password experiment's host
-constructor has separate finite instance checks.
-
-## Experimental evidence has limits
-
-The current compiler is an experimental subset, not a general Rust target or an
-audited wallet. The lab exposes measured evidence and the remaining assumptions.
-Formal models are labeled separately from end-to-end compiler proofs. Canonical
-CHIP module hashes remain compatibility requirements, even when tests agree.
-
-Start with [what works today](/chialisp-oxide/reference/supported-rust/), then read
-[the validation method](/chialisp-oxide/verification/method/) before extending a puzzle.
+- Only a subset of Rust compiles: loops, general enums, traits, generics and
+  other crates' code are rejected inside a puzzle. Start with
+  [what works today](/chialisp-oxide/reference/supported-rust/) and the
+  [Chialisp functionality map](/chialisp-oxide/reference/chialisp-functionality/).
+- There is no compiler-correctness proof and no security audit. The evidence is
+  differential testing and simulator spends; formal models are labeled
+  separately from end-to-end compiler proofs. Read
+  [the validation method](/chialisp-oxide/verification/method/).
+- Most Rust ports have a different module hash from the published Chialisp
+  module, so they are not interchangeable with the original on chain.
+- [Published puzzle sources](/chialisp-oxide/published/) are a discovery
+  catalog, not a list of completed ports.
 
 </div>

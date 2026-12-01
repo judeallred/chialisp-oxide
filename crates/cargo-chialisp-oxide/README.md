@@ -3,6 +3,19 @@
 A Cargo subcommand that compiles `#[chialisp_oxide::puzzle]` functions from one normal
 Rust library to CLVM. No crates are published. Do not use with real funds.
 
+Install without a checkout, using the pinned nightly:
+
+```sh
+rustup toolchain install nightly-2026-07-14 --component rustc-dev --component llvm-tools-preview
+cargo +nightly-2026-07-14 install --locked --git https://github.com/judeallred/chialisp-oxide \
+    cargo-chialisp-oxide chialisp-oxide-driver
+cargo chialisp-oxide new my-puzzle && cd my-puzzle
+cargo chialisp-oxide run pay --solution '(101)'     # execute the compiled CLVM
+cargo chialisp-oxide spend pay --solution '(101)'   # spend a simulator coin
+```
+
+`new`, `run`, `spend` and `test-key` each document their options with `--help`.
+
 From this checkout:
 
 ```sh

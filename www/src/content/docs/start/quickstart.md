@@ -5,164 +5,189 @@ description: Use an ordinary Cargo package, the unpublished SDK, native tests, a
 
 **WIP prototype. Not ready for use. Do not use for real funds or production puzzles.**
 
-The prototype uses an ordinary Cargo library with a `chialisp-oxide` dependency and
-`#[chialisp_oxide::puzzle]` annotations. Cargo handles packages, features, build scripts,
-generated code, and compiler arguments. chialisp-oxide additionally checks the reachable
-CLVM subset and exports each marked function. This interface remains experimental.
+You will install two tools, create a small Cargo library with one puzzle, run
+its native tests, execute the compiled CLVM, and spend a coin locked by it in a
+local simulator. Nothing here touches a network or needs a wallet. If puzzle
+hashes, solutions and conditions are unfamiliar, read the
+[coin model](/chialisp-oxide/start/coin-model/) first.
 
-Clone [the repository](https://github.com/judeallred/chialisp-oxide), then run
-these commands from its root.
+## Install the tools
 
-Before installing anything, read the [coin model](/chialisp-oxide/start/coin-model/)
-if puzzle hashes, solutions and conditions are unfamiliar. This page ends with
-a local build; it does not deploy or spend a coin.
-
-## Install the pinned toolchain
-
-Install [rustup](https://rustup.rs/) if it is not available, then let the checked-in
-toolchain file select `nightly-2026-07-14` and its compiler components:
+Install [rustup](https://rustup.rs/) if you do not have it. No crates are
+published to crates.io; the tools install from the repository and use one
+pinned nightly compiler, `nightly-2026-07-14`.
 
 ```sh
-rustup show
-rustup component add rustc-dev llvm-tools-preview rustfmt clippy
-cargo build --locked -p cargo-chialisp-oxide -p chialisp-oxide-driver -p chialisp-oxide-cli
+rustup toolchain install nightly-2026-07-14 --component rustc-dev --component llvm-tools-preview
+cargo +nightly-2026-07-14 install --locked --git https://github.com/judeallred/chialisp-oxide \
+    cargo-chialisp-oxide chialisp-oxide-driver
+```
+
+This builds `cargo-chialisp-oxide`, the Cargo subcommand, and
+`chialisp-oxide-driver`, which reads your library through that compiler's own
+interfaces. Expect a few minutes. The driver only works with the pinned
+nightly; your puzzle code needs no unstable features.
+
+Working from a clone of [the repository](https://github.com/judeallred/chialisp-oxide)
+instead? Build the same two packages and put them on your `PATH`:
+
+```sh
+cargo build --locked -p cargo-chialisp-oxide -p chialisp-oxide-driver
 export PATH="$PWD/target/debug:$PATH"
 ```
 
-The three packages provide the Cargo subcommand, compiler driver and
-`chialisp-oxide` execution CLI used to replay bundle artifacts in the command
-reference.
-
-This pin reports Rust 1.99.0-nightly. The driver uses compiler-private rustc
-interfaces; no `RUSTC_BOOTSTRAP` is needed. The SDK and user library do not need
-compiler-private features. Keep the driver, compiler components, and pin aligned.
-
-## Check and test an ordinary Cargo package
+## Create a puzzle package
 
 ```sh
-cargo check --manifest-path examples/cargo-puzzles/Cargo.toml --locked
-cargo test --manifest-path examples/cargo-puzzles/Cargo.toml --locked
-cargo test --manifest-path examples/cargo-puzzles/Cargo.toml --features strict-cap --locked
+cargo chialisp-oxide new my-puzzle
+cd my-puzzle
 ```
 
-The consumer package has two marked functions: `pay` returns a fixed-destination
-payment, and `guarded_add` returns a pure arithmetic result. `build.rs` runs as a
-normal host program and generates their limit under `OUT_DIR`; `include!` reads
-that generated Rust. The default cap is 1,000; `strict-cap` changes it to 100.
-Unannotated native-only code in the same library uses `Vec`, iteration, and
-formatting. Those operations remain outside the exported call graph.
+This is an ordinary Cargo library. `Cargo.toml` depends on the unpublished
+`chialisp-oxide` SDK, pinned to the commit your tools were built from (or to
+your clone's path). `src/lib.rs` holds one puzzle:
 
-## Export the annotated functions to CLVM
+```rust
+const COIN_AMOUNT: Amount = Amount::from_mojos(1_000);
+const PAYMENT_CAP: Amount = Amount::from_mojos(600);
+const RECIPIENT: PuzzleHash = PuzzleHash([0x42; 32]);
+
+#[chialisp_oxide::puzzle]
+pub fn pay(amount: Amount) -> PaymentConditions {
+    assert!(amount.is_at_most(PAYMENT_CAP));
+    (
+        assert_my_amount(COIN_AMOUNT),
+        create_coin(RECIPIENT, amount),
+    )
+}
+```
+
+`#[chialisp_oxide::puzzle]` marks a function for export and leaves its body
+unchanged. The spender chooses `amount`; the puzzle refuses more than the cap,
+requires its coin to hold exactly 1,000 mojos, and pays a fixed destination.
+The remainder becomes the transaction fee: this policy returns no change.
+
+## Test it as ordinary Rust
 
 ```sh
-cargo chialisp-oxide build --manifest-path examples/cargo-puzzles/Cargo.toml --locked
-cargo chialisp-oxide check --manifest-path examples/cargo-puzzles/Cargo.toml --features strict-cap --locked
+cargo test
 ```
 
-`cargo check` proves ordinary Rust compilation, not CLVM compatibility.
-`cargo chialisp-oxide check` also validates and lowers the marked reachable bodies.
-`cargo chialisp-oxide build` publishes an immutable artifact bundle only after success.
+The generated tests call `pay` directly. A failed `assert!` is a panic
+natively and a rejected spend on chain.
 
-For this example, output defaults to
-`examples/cargo-puzzles/target/chialisp-oxide/artifacts/`. Its `latest.json` points to
-`<bundle>/manifest.json`, which records the package, compiler, options, and
-per-entry IR/CLVM artifacts. A failed build leaves the prior successful bundle
-intact. `--output-dir PATH` selects another artifact destination.
+## Compile and execute it
 
-Default builds also attach a bounded receipt of selected-library file reads
-and named launcher snapshots, including generated Rust. The
-[offline package registry](/chialisp-oxide/reference/package-registry/)
-can import those exact declared bytes without the original checkout or compiler.
-The receipt does not capture the complete build graph or prove source/IR/CLVM
-equivalence. `build --artifact-only` explicitly skips source capture and emits
-the older bundle format; `check` records no receipt.
+```sh
+cargo chialisp-oxide run
+```
 
-No crates are published to crates.io. The example uses a real path dependency
-on `crates/chialisp-oxide`, which re-exports the annotation from `chialisp-oxide-macros`.
-A separate package can use a reviewed pinned Git dependency. See
-[typed SDK authoring](/chialisp-oxide/tutorials/typed-sdk/) and
-[compiler commands](/chialisp-oxide/reference/cli/).
+`run` rebuilds the library, compiles every annotated function to CLVM and lists
+the result:
+
+```text
+Exports (WIP prototype):
+  pay  solution: (amount: u64)  returns: ((u64 u64) (u64 bytes32 u64))
+      539 bytes, puzzle hash 0xb5e8…3c6f
+```
+
+A typed export takes its arguments as one list. Execute it on three solutions:
+
+```sh
+cargo chialisp-oxide run pay --solution '(101)'
+cargo chialisp-oxide run pay --solution '(601)'
+cargo chialisp-oxide run pay --solution '(0x0065)'
+```
+
+The first prints the returned conditions, `((73 1000) (51 0x4242…4242 101))`:
+condition 73 asserts the coin's amount and condition 51 creates the payment.
+The other two exit with status 2. `601` exceeds the cap. `0x0065` is the
+number 101 with a padding byte; the generated decoder rejects non-canonical
+integers before your code runs, as it rejects extra arguments, missing
+arguments and pairs where atoms belong.
+
+`cargo check` proves ordinary Rust compilation, not CLVM compatibility. Only
+`cargo chialisp-oxide` checks that the annotated functions and everything they
+call stay inside the [supported subset](/chialisp-oxide/reference/supported-rust/).
+`cargo chialisp-oxide check` does that without producing artifacts.
+
+## Spend a coin locked by it
+
+A VM result is not a spend: nothing has checked a coin, an amount or a
+signature. `spend` creates a coin locked by your puzzle in
+[chia-wallet-sdk](https://github.com/xch-dev/chia-wallet-sdk)'s simulator and
+submits a real spend bundle to its consensus validation:
+
+```sh
+cargo chialisp-oxide spend pay --solution '(101)'
+cargo chialisp-oxide spend pay --solution '(101)' --amount 999
+```
+
+The first is accepted, creating a 101-mojo coin and paying an 899-mojo fee.
+The second funds the coin with 999 mojos, so the puzzle's own
+`ASSERT_MY_AMOUNT` condition fails and consensus rejects the spend with
+`AssertMyAmountFailed`. `--blocks` and `--seconds` advance the simulator for
+timelocks.
+
+## Require a signature
+
+Anyone can spend `pay`. To require an owner, return an `AGG_SIG_ME` condition.
+Print a throwaway key pair; its secret is derived from the name alone, so it is
+public and only suitable for the simulator:
+
+```sh
+cargo chialisp-oxide test-key owner
+```
+
+Paste the printed `OWNER_PUBLIC_KEY` constant into `src/lib.rs` and add:
+
+```rust
+use chialisp_oxide::{AggSigMe, Message32, PublicKey, agg_sig_me};
+
+#[chialisp_oxide::puzzle]
+pub fn signed(message: Message32) -> (AggSigMe, CreateCoin) {
+    (
+        agg_sig_me(PublicKey(OWNER_PUBLIC_KEY), message),
+        create_coin(RECIPIENT, COIN_AMOUNT),
+    )
+}
+```
+
+```sh
+M=0x1111111111111111111111111111111111111111111111111111111111111111
+cargo chialisp-oxide spend signed --solution "($M)"
+cargo chialisp-oxide spend signed --solution "($M)" --test-key owner
+```
+
+Without the key, consensus rejects the bundle with `BadAggregateSignature`.
+With it, the spend is accepted. A puzzle that never returns the `agg_sig_me`
+condition compiles just as well and lets anyone spend the coin: Rust checks
+types, not whether your policy asks for the right authority.
+
+## Where the artifacts are
+
+`cargo chialisp-oxide build` writes an immutable bundle under
+`target/chialisp-oxide/artifacts/`. Its `latest.json` points to
+`<bundle>/manifest.json`, which records the compiler, options and, for each
+export, typed IR, serialized CLVM (`.clvm.hex`), disassembly and tree hash. A
+failed build leaves the previous bundle in place. `--no-optimize` selects the
+unoptimized compilation; Cargo options such as `--features`, `-p` and
+`--manifest-path` work as usual. See the
+[command reference](/chialisp-oxide/reference/cli/) and the
+[offline package registry](/chialisp-oxide/reference/package-registry/).
 
 This is a Cargo-driven extractor and CLVM backend adapter. It does not implement
-`cargo build --target clvm`; target configuration alone does not add a code
-generator or establish supported library semantics.
-
-## Execute the program you just built
-
-The native tests called Rust functions. Now execute the emitted `pay` program
-in CLVM. Python 3 is used only to follow the bundle manifest; it does not compile
-the puzzle. Save this small runner from the repository root:
-
-```sh
-mkdir -p target/quickstart
-cat > target/quickstart/run-pay.py <<'PYTHON'
-import json
-from pathlib import Path
-import subprocess
-import sys
-
-root = Path('examples/cargo-puzzles/target/chialisp-oxide/artifacts')
-pointer = json.loads((root / 'latest.json').read_text())
-manifest_path = root / pointer['manifest']
-manifest = json.loads(manifest_path.read_text())
-entry = next(item for item in manifest['entries']
-             if item['entry'] == 'chialisp_oxide_cargo_puzzles::pay')
-program = manifest_path.parent / entry['clvm']
-print(f'Running {program}', flush=True)
-result = subprocess.run(['target/debug/chialisp-oxide', 'run', str(program),
-                         '--solution', sys.argv[1], '--max-cost', '1000000'])
-sys.exit(result.returncode)
-PYTHON
-
-python3 target/quickstart/run-pay.py '(101)'
-python3 target/quickstart/run-pay.py '(1001)'
-python3 target/quickstart/run-pay.py '(0x0001)'
-```
-
-For the default build, `(101)` succeeds with the condition tree
-`((73 1000) (51 0x4242…4242 101))`; the destination atom contains 32 `42` bytes.
-The CLI prints its serialized `output_hex` and VM cost. The amount assertion
-requests an input of 1,000 mojos; the output requests 101. In an otherwise
-balanced single-input spend, the remaining 899 mojos become a fee. This policy
-does not automatically return change.
-
-The other two commands deliberately exit with status 2. Inspect the JSON:
-expect a program failure with code `raise`. `1001` exceeds the cap;
-`0x0001` pads the integer 1 and fails the canonical input decoder before the
-body runs. Resource or infrastructure failures are inconclusive, rather than
-evidence that the policy rejected these inputs. A successful VM result still
-does not check the input coin's actual amount or submit a spend.
-
-## Change a policy and predict its effect
-
-Use the example's existing Cargo feature as a first controlled edit. Predict
-what happens to `(101)` when the generated cap becomes 100, then run:
-
-```sh
-cargo test --manifest-path examples/cargo-puzzles/Cargo.toml --features strict-cap --locked
-cargo chialisp-oxide build --manifest-path examples/cargo-puzzles/Cargo.toml --features strict-cap --locked
-python3 target/quickstart/run-pay.py '(100)'
-python3 target/quickstart/run-pay.py '(101)'
-```
-
-`(100)` succeeds; `(101)` now rejects with `raise`. The feature selects generated
-Rust through `build.rs`, so both native tests and CLVM compilation must receive
-it. The earlier `check --features strict-cap` did not publish a bundle. This
-`build` does: the runner resolves `latest.json` again for every invocation,
-while the old immutable default bundle remains available. Executing an old
-`.hex` file would test the old policy even after changing the source or features.
-
-To restore the default lesson, build again without `--features strict-cap`.
-Before designing another payment, decide whether callers should choose an
-amount at all, who authorizes it, and whether any remainder must be returned.
-Those choices need explicit policy and spend tests.
+`cargo build --target clvm`.
 
 ## What you have built
 
-You now have a native-tested Cargo library and an immutable CLVM artifact bundle.
-The `.hex` files are programs, not transactions; no address has been funded.
-The consumer's `pay` accepts a caller-selected amount and pays the fixture
-`0x42…42` destination. That destination is not a wallet you control. Do not fund it.
+You now have a native-tested Cargo library, compiled CLVM, and a simulated
+spend. No real address has been funded. `pay` sends to the fixture `0x42…42`
+destination, which is not a wallet anyone controls. Do not fund it.
+
+The repository's [`examples/cargo-puzzles`](https://github.com/judeallred/chialisp-oxide/tree/main/examples/cargo-puzzles)
+package shows the same workflow with a Cargo feature and a build script
+selecting the cap.
 
 Continue with [your first fixed payment](/chialisp-oxide/tutorials/first-payment/)
 to read a smaller fixed policy, then [build to coin spend](/chialisp-oxide/start/build-to-spend/)

@@ -1,5 +1,11 @@
 name: Compiler and verification
-on: [push, pull_request]
+# The complete evidence replay takes about two hours. It runs for every main
+# commit, where Pages publication waits for it, and on demand for a branch.
+# Every push and pull request gets the separate "Quick checks" workflow.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:

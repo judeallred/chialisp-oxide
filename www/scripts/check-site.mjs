@@ -1300,8 +1300,13 @@ const catalog = await html(path.join(root, 'published/index.html'));
 const published = JSON.parse(await readFile(path.join(root, 'reports/published-puzzles.json'), 'utf8'));
 assert(catalog.includes('Published') && catalog.includes('not'), 'Missing source catalog scope');
 assert(published.scope.not_internet_exhaustive, 'Source discovery must retain its bounded search scope');
-const heroTitle = homepage.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/)?.[1].replace(/<[^>]*>/g, '');
-assert.match(heroTitle ?? '', /WIP prototype.*not ready for use/i, 'Homepage must lead with the prototype status');
+// The status leads the page twice: the site-wide banner precedes the hero
+// heading, and the hero's own first sentence repeats it.
+const heroIndex = homepage.search(/<h1\b/);
+const bannerIndex = homepage.indexOf('class="prototype-banner"');
+assert(bannerIndex >= 0 && bannerIndex < heroIndex, 'Homepage prototype banner must precede the hero heading');
+const heroText = homepage.slice(heroIndex, heroIndex + 4000).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ');
+assert.match(heroText.slice(0, 400), /WIP prototype — not ready for use/i, 'Homepage hero must state the prototype status');
 
 // Execute the real built Pagefind WebAssembly index in Node. Its fetches are
 // served from dist; no server, browser, network access, or fake search required.

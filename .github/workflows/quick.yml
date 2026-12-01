@@ -1,0 +1,77 @@
+name: Quick checks
+# The fast gate for every push and pull request. The complete evidence replay
+# ("Compiler and verification") runs for main, where it gates Pages, and on
+# demand for any branch through workflow_dispatch.
+on: [push, pull_request]
+permissions:
+  contents: read
+concurrency:
+  group: quick-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  lint:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install pinned Rust and compiler components
+        run: rustup show active-toolchain
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ runner.os }}-rust-quick-${{ hashFiles('rust-toolchain.toml') }}-${{ hashFiles('Cargo.lock') }}
+          restore-keys: ${{ runner.os }}-rust-quick-${{ hashFiles('rust-toolchain.toml') }}-
+      - run: cargo fmt --all --check
+      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - name: Test the Cargo subcommand, including a scaffolded package
+        run: |
+          cargo build --locked -p cargo-chialisp-oxide -p chialisp-oxide-driver
+          cargo test --locked -p cargo-chialisp-oxide --bins --test first_run
+  first-run:
+    # Exactly what the README tells a newcomer to type, outside any checkout.
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: rust-toolchain.toml
+          sparse-checkout-cone-mode: false
+      - name: Install the tools from Git with the pinned nightly
+        env:
+          REVISION: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          channel="$(sed -n 's/^channel = "\(.*\)"$/\1/p' rust-toolchain.toml)"
+          test -n "$channel"
+          cd "$RUNNER_TEMP"
+          rustup toolchain install "$channel" --profile minimal --component rustc-dev --component llvm-tools-preview
+          cargo "+$channel" install --locked --git "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" --rev "$REVISION" \
+            cargo-chialisp-oxide chialisp-oxide-driver
+      - name: Create, test, run and spend a new puzzle package
+        working-directory: ${{ runner.temp }}
+        run: |
+          expect() { # expect STATUS COMMAND...
+            wanted="$1"; shift
+            set +e; "$@"; status=$?; set -e
+            test "$status" -eq "$wanted" || { echo "expected exit $wanted, got $status: $*"; exit 1; }
+          }
+          cargo chialisp-oxide new my-puzzle
+          cd my-puzzle
+          grep -F 'rev = "' Cargo.toml
+          cargo test
+          cargo chialisp-oxide check
+          cargo chialisp-oxide run | tee exports.txt
+          grep -F 'pay  solution: (amount: u64)' exports.txt
+          cargo chialisp-oxide run pay --solution '(101)' | tee accepted.txt
+          grep -F '((73 1000) (51 0x4242424242424242424242424242424242424242424242424242424242424242 101))' accepted.txt
+          expect 2 cargo chialisp-oxide run pay --solution '(601)'
+          expect 2 cargo chialisp-oxide run pay --solution '(0x0065)'
+          cargo chialisp-oxide spend pay --solution '(101)' | tee spent.txt
+          grep -F 'fee 899 mojos' spent.txt
+          expect 2 cargo chialisp-oxide spend pay --solution '(101)' --amount 999

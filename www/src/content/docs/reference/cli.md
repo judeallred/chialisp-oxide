@@ -37,6 +37,24 @@ and compiler arguments. This follows Cargo's
 [external subcommand convention](https://doc.rust-lang.org/cargo/reference/external-tools.html).
 There is no implemented `--target clvm` target.
 
+### Create, run and spend
+
+Four commands cover the first-run workflow; each prints its options with `--help`.
+
+| Command | What it does |
+| --- | --- |
+| `cargo chialisp-oxide new PATH` | Writes an ordinary Cargo library with one puzzle, a native test and the toolchain pin. The SDK dependency is pinned to the commit the tool was installed from, or to the checkout it was built in; `--sdk-path` and `--sdk-rev` override that. |
+| `cargo chialisp-oxide run` | Rebuilds, then lists every export with its solution shape, size and puzzle hash. |
+| `cargo chialisp-oxide run EXPORT --solution '(...)'` | Rebuilds, then executes that export's CLVM. Exit status 0 means accepted, 2 rejected by the program, 3 inconclusive (a resource or infrastructure failure, which is not evidence of a policy rejection). |
+| `cargo chialisp-oxide spend EXPORT --solution '(...)'` | Rebuilds, funds a coin locked by the export in chia-wallet-sdk's simulator and submits a spend bundle to consensus validation. `--amount`, `--blocks` and `--seconds` set up the coin and clock; `--test-key NAME` and `--secret-key HEX` sign matching BLS requirements. |
+| `cargo chialisp-oxide test-key NAME` | Prints a key pair derived from the name alone. Its secret is public: simulator use only. |
+
+`run` and `spend` accept the build options below and always execute the bundle
+they just built, never an older artifact. `--json` selects machine-readable
+output. `spend` uses the export itself as the whole puzzle of one coin; curried
+instances, singletons, CATs and multi-coin spends need a Rust test with the
+simulator. Neither command touches a network.
+
 ### Package and build options
 
 The prototype selects one library package at a time. `--manifest-path` selects
