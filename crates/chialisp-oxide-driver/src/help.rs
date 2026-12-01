@@ -179,30 +179,86 @@ mod tests {
     #[test]
     fn recorded_trial_diagnostics_get_specific_advice() {
         for (diagnostic, expected) in [
-            ("generic call `std::iter::IntoIterator::into_iter` is unsupported", "`for` loops"),
-            ("generic call `core::slice::<impl [T]>::iter` is unsupported", "slice and array methods"),
-            ("loops are unsupported; the puzzle control flow must be acyclic", "recursion is supported"),
-            ("external call `std::fmt::Arguments::<'a>::from_str` is unsupported; use local pure helpers", "plain string literal"),
-            ("generic call `core::fmt::rt::Argument::<'_>::new_display` is unsupported", "placeholders"),
-            ("generic call `core::panicking::assert_failed` is unsupported", "assert!(a == b)"),
-            ("borrowed trees require exactly Atom(&[u8]) and Pair(&Self, &Self); owned", "enums are not supported"),
-            ("only local or chialisp_oxide #[repr(transparent)] structs with exactly one field are supported", "`Vec`"),
+            (
+                "generic call `std::iter::IntoIterator::into_iter` is unsupported",
+                "`for` loops",
+            ),
+            (
+                "generic call `core::slice::<impl [T]>::iter` is unsupported",
+                "slice and array methods",
+            ),
+            (
+                "loops are unsupported; the puzzle control flow must be acyclic",
+                "recursion is supported",
+            ),
+            (
+                "external call `std::fmt::Arguments::<'a>::from_str` is unsupported; use local pure helpers",
+                "plain string literal",
+            ),
+            (
+                "generic call `core::fmt::rt::Argument::<'_>::new_display` is unsupported",
+                "placeholders",
+            ),
+            (
+                "generic call `core::panicking::assert_failed` is unsupported",
+                "assert!(a == b)",
+            ),
+            (
+                "borrowed trees require exactly Atom(&[u8]) and Pair(&Self, &Self); owned",
+                "enums are not supported",
+            ),
+            (
+                "only local or chialisp_oxide #[repr(transparent)] structs with exactly one field are supported",
+                "`Vec`",
+            ),
             ("usize is target-dependent and unsupported", "fixed-width"),
-            ("optional lists do not yet support Option methods; use output", "`match`"),
-            ("dynamic or out-of-bounds array indices are unsupported", "let [a, b, c] = array;"),
-            ("generic call `std::ops::Try::branch` is unsupported", "`?` operator"),
-            ("generic call `std::cmp::Ord::min` is unsupported", "if a < b"),
-            ("external call `core::num::<impl u64>::to_be_bytes` is unsupported; use local pure helpers", "[u8; N]"),
-            ("external call `core::num::<impl u64>::saturating_sub` is unsupported; use local pure helpers", "with `if`"),
-            ("unsupported MIR value: move _7 as u8 (IntToInt)", "if flag { 1 } else { 0 }"),
-            ("unsupported Rust type `&vesting::Schedule`; use bool", "`self`"),
-            ("generic call `probe::Fee::fee` is unsupported", "inherent method"),
+            (
+                "optional lists do not yet support Option methods; use output",
+                "`match`",
+            ),
+            (
+                "dynamic or out-of-bounds array indices are unsupported",
+                "let [a, b, c] = array;",
+            ),
+            (
+                "generic call `std::ops::Try::branch` is unsupported",
+                "`?` operator",
+            ),
+            (
+                "generic call `std::cmp::Ord::min` is unsupported",
+                "if a < b",
+            ),
+            (
+                "external call `core::num::<impl u64>::to_be_bytes` is unsupported; use local pure helpers",
+                "[u8; N]",
+            ),
+            (
+                "external call `core::num::<impl u64>::saturating_sub` is unsupported; use local pure helpers",
+                "with `if`",
+            ),
+            (
+                "unsupported MIR value: move _7 as u8 (IntToInt)",
+                "if flag { 1 } else { 0 }",
+            ),
+            (
+                "unsupported Rust type `&vesting::Schedule`; use bool",
+                "`self`",
+            ),
+            (
+                "generic call `probe::Fee::fee` is unsupported",
+                "inherent method",
+            ),
         ] {
             let advice = advice(diagnostic).unwrap_or_else(|| panic!("no advice: {diagnostic}"));
             assert!(advice.contains(expected), "{diagnostic}: {advice}");
-            assert!(report(diagnostic).starts_with(&format!("error: chialisp-oxide: {diagnostic}\n")));
+            assert!(
+                report(diagnostic).starts_with(&format!("error: chialisp-oxide: {diagnostic}\n"))
+            );
         }
         assert!(advice("MIR reads an uninitialized local").is_none());
-        assert_eq!(report("something else"), "error: chialisp-oxide: something else");
+        assert_eq!(
+            report("something else"),
+            "error: chialisp-oxide: something else"
+        );
     }
 }

@@ -3,6 +3,43 @@ title: Supported Rust
 description: The implemented subset, rejected features, arithmetic behavior, and host-configuration limits.
 ---
 
+A puzzle is real Rust, but only part of the language compiles to CLVM. Code
+outside your `#[chialisp_oxide::puzzle]` functions (tests, host tooling) can
+use all of Rust; everything those functions call must stay inside the subset.
+`cargo chialisp-oxide check` reports the first construct it cannot compile,
+with advice on what to write instead.
+
+## What to write instead
+
+| You would naturally write | Status | Write this instead |
+| --- | --- | --- |
+| `for`, `while`, `loop`, `.iter()`, `.map()`, `.sum()` | not yet | Unroll a fixed number of steps, take an array apart with `let [a, b, c] = array;`, or write a recursive helper function (recursion works). |
+| `enum Action { .. }`, `Result<T, E>` | not yet | A `bool`, `Option<T>`, or a `u8` matched against named constants with a final `_ => panic!()` arm. |
+| `Vec<T>`, `String`, `&str`, slices other than `&[u8]` | no | Fixed arrays, tuples and structs with named fields. |
+| A list of conditions whose length or kinds vary | limited | Return a tuple with one element per condition. An optional condition is only correct as the tail of a `Cons<First, Option<Last>>`. An `Option<Condition>` or an array of conditions *inside a tuple* compiles but is not enforced by consensus; `run` and `spend` warn about it. |
+| `option.map(..)`, `.unwrap_or(..)`, `.is_some()`, `.expect(..)`, `?` | not yet | `match`, `if let`, `let ... else`, `matches!`. |
+| `a.min(b)`, `a.saturating_sub(b)`, `a.checked_add(b)`, `a.abs_diff(b)` | not yet | `if a < b { a } else { b }`. Plain `+ - * / %` already reject the spend on overflow. |
+| `amount.to_be_bytes()`, `[x as u8, ..]` from runtime values | not yet | There is no integer-to-bytes conversion. If the bytes are hashed or signed, take them as a `[u8; N]` argument and decode the number from them with shifts. |
+| `array[i]` with a variable or constant `i`; `array[0] = x` | not yet | A literal position (`array[0]`), `let [a, b] = array;`, and building a new array. |
+| Traits, generic functions, operator overloading, `==` on your own types | not yet | Concrete functions and inherent methods; compare fields, or `match` against named constants. |
+| Closures passed to `Option::map`, `bool::then` and similar | not yet | `match` or `if`. |
+| `usize`, `isize`, `bool as u8`, `u128::from(x)` | no | `u8`–`u128`/`i8`–`i128`, `if flag { 1 } else { 0 }`, `x as u128`. |
+| `&mut T`, `static` items, tuple structs with several fields | no | Values and reassignment of whole locals, `const` items, structs with named fields. |
+| `assert!(ok, "price is {price}")` | not yet | A literal message without placeholders (`assert!(ok, "price too low")`) or no message. |
+
+These work as in ordinary Rust: fixed-width integers and `bool`; byte arrays
+and `==` on them; tuples; fixed arrays; structs with named fields (as
+arguments, results, constants and locals) with methods taking `self` or
+`&self`; single-field `#[repr(transparent)]` newtypes; `Option<T>` arguments
+and values with `match`/`if let`/`let ... else`; `if`, `match` on integers and
+booleans, `matches!`, early `return`; helper functions and recursion; shared
+references to these values (`&T` parameters); `as` between integer types;
+`const` items; `assert!`, `assert_eq!`, `assert_ne!`, `panic!()`,
+`unreachable!()` and `debug_assert!`, with or without a literal message.
+
+The rest of this page is the precise contract for each capability.
+
+
 Cargo supplies the selected library's actual edition, features, dependencies,
 and generated source. Mark each exported free function with
 `#[chialisp_oxide::puzzle]`; several marked functions can coexist without a special
@@ -47,8 +84,17 @@ authenticate installed bytes. See
   types (`i8`–`i128`, `u8`–`u128`). Narrowing truncates bits rather than rejecting
   overflow; widening and signedness changes follow Rust. See
   [integer conversions](#integer-casts-preserve-rust-conversion-rules).
-- Plain `assert!` as puzzle rejection. Formatted assertions and panic messages
-  are rejected because their formatting calls are outside the current subset.
+- `assert!`, `assert_eq!`, `assert_ne!` and `panic!` as puzzle rejection, with a
+  literal message or none. The message is not compiled: a rejection carries no
+  text on chain. Messages with placeholders (`"{value}"`) are rejected because
+  their formatting calls are outside the current subset. The standard panic
+  entry points are recognized by their actual core identities.
+- Shared references to supported plain values: `&T` parameters, `&self`
+  methods and local borrows of integers, booleans, byte arrays, tuples, arrays,
+  local structs and newtypes. A shared reference lowers as the referent's value
+  at the point of the borrow, which is what every read through it observes in
+  Rust because the referent cannot change while borrowed. Types with interior
+  mutability, mutable references and `static` items remain rejected.
 - Local/SDK helpers, including lifetime-only generics for borrowed and owned trees. Acyclic
   source graphs inline into expressions; self, mutual, and non-tail recursion
   use a closed runtime function table. Type/const generic functions remain rejected.
@@ -413,7 +459,7 @@ real helper/constant MIR; a familiar name does not grant intrinsic semantics.
 It does not admit arbitrary enums, mutable references, or allocation. Recursive
 functions can traverse these borrowed values without changing Rust ownership. See the [raw environment ABI](/chialisp-oxide/reference/abi/#explicit-raw-tree-environments).
 
-General references, type/const generic functions, arbitrary external function calls, CFG loops,
+Mutable references, references to types with interior mutability, type/const generic functions, arbitrary external function calls, CFG loops,
 allocation beyond the restricted owned-tree Box route, structs outside the
 closed local-record/transparent-wrapper profiles and general enums,
 floating point, and casts outside the fixed-width integer profile are not

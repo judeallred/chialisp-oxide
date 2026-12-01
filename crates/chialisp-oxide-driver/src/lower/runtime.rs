@@ -563,6 +563,11 @@ impl<'tcx> Lowerer<'tcx> {
                 "loops are unsupported; the puzzle control flow must be acyclic",
             ));
         }
+        if self.assertion_failure_block(body, block) {
+            return Ok(Expr::Reject {
+                message: self.error(span, "Rust panic/assertion rejects the puzzle"),
+            });
+        }
         path.push(block);
         let mut bindings = vec![];
         let array_plan = self.array_plan(body)?;

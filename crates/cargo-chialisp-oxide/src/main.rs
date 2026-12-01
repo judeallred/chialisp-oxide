@@ -410,6 +410,9 @@ fn build(options: options::Options, quiet: bool) -> Result<Option<PathBuf>> {
         );
         let program: Program = serde_json::from_slice(&raw_ir)?;
         program.validate()?;
+        if let Some(warning) = shape::stray_condition_type_warning(&program) {
+            eprintln!("{warning}");
+        }
         let bytes = chialisp_oxide_ir::compile(&program, options.optimize)
             .with_context(|| format!("compile {} to CLVM", program.name))?;
         let compiled = artifact("rust_mir", options.optimize, &bytes)?;

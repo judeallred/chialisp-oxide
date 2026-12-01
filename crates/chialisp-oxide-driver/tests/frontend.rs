@@ -82,11 +82,13 @@ fn completes_rust_type_and_borrow_checking_before_output() {
 fn rejects_features_without_faithful_semantics_with_source_locations() {
     for (fixture, diagnostic) in [
         ("loops.rs", "loops are unsupported"),
-        ("references.rs", "unsupported Rust type"),
+        // A shared `&u64` is its value (tests/shared_values.rs); `&mut` is not.
+        ("mutable_references.rs", "unsupported Rust type"),
         ("casts.rs", "unsupported MIR value"),
         ("overflowing.rs", "external call"),
         ("wrapping.rs", "external call"),
-        ("panic.rs", "external call"),
+        // A literal message is accepted (tests/shared_values.rs); formatting is not.
+        ("panic_formatted.rs", "is unsupported"),
         ("generic.rs", "generic puzzle functions"),
         ("unsafe_fn.rs", "declaration of an `unsafe` function"),
         ("floating.rs", "unsupported Rust type"),

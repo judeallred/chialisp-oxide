@@ -108,6 +108,25 @@ matching announcement from that exact origin coin in the same bundle. Hardcoding
 a puzzle can lock funds forever if that other coin is spent first. The current
 Chialisp reference recommends message conditions for new designs.
 
+## Send change back to the same puzzle
+
+A puzzle cannot read its own puzzle hash. Take it from the solution and make
+consensus check the claim with `assert_my_puzzle_hash(hash)`; then
+`create_coin(hash, remainder)` really returns the remainder to the same
+puzzle. `assert_seconds_relative(AgeSeconds::from_seconds(n))` requires the
+coin to have existed for at least `n` seconds, which gives "at most once per
+period" when each spend recreates the coin.
+
+## One tuple element per condition
+
+Consensus reads the result as a list of conditions. Each element of a returned
+tuple must itself be one condition. An `Option<Condition>` or an array of
+conditions *inside* that tuple encodes as a nested list, which consensus does
+not enforce: a `Some` condition is silently ignored and a `None` is rejected as
+invalid. The compiler warns when a result type has this shape and `run`/`spend`
+warn when a result does. Use one tuple element per condition, and put an
+optional condition only at the tail of a `Cons<First, Option<Last>>`.
+
 ## A correct shape can encode a bad policy
 
 The ABI rejects malformed trees and out-of-range integers. Rust checks types.

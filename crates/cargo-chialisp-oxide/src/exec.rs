@@ -50,7 +50,9 @@ amounts, announcements, timelocks and BLS signatures are really checked.
   --amount MOJOS      Value of the funded coin (default 1000).
   --test-key NAME     Sign with the throwaway key from `test-key NAME`; repeatable.
   --secret-key HEX    Sign with this 32-byte BLS secret key; repeatable.
-  --blocks N          Farm N empty blocks between funding and spending.
+  --blocks N          Farm N empty blocks between funding and spending. Each block
+                      also advances the clock by one second. A relative
+                      timelock needs at least `--blocks 1`.
   --seconds N         Advance the simulator clock, which starts at 0, by N seconds
                       before spending (so `--seconds 130` satisfies time 130).
   --json              Machine-readable result.
@@ -468,6 +470,22 @@ pub fn spend(args: &[String]) -> Result<()> {
             Ok(())
         }
         Err(SimulatorError::Validation(code)) => {
+            // Common first-run stumbles that the bare consensus code hides.
+            let advice = match format!("{code:?}").as_str() {
+                "EphemeralRelativeCondition" => Some(
+                    "A relative timelock cannot be satisfied by a coin created in the same \
+                     block. Add `--blocks 1` (or more) so the coin is confirmed first.",
+                ),
+                "MintingCoin" => Some(
+                    "The spend creates more value than the coin holds. `spend` funds a single \
+                     coin; raise `--amount`, or test a multi-coin spend from a Rust test.",
+                ),
+                "InvalidCondition" => Some(
+                    "A returned item is not a well-formed condition, for example an empty \
+                     `None` inside a tuple of conditions.",
+                ),
+                _ => None,
+            };
             if request.json {
                 println!(
                     "{}",
@@ -482,6 +500,9 @@ pub fn spend(args: &[String]) -> Result<()> {
                      Conditions: {conditions}\n\
                      Spend rejected by consensus validation: {code:?}"
                 );
+                if let Some(advice) = advice {
+                    println!("{advice}");
+                }
                 if let Some(warning) = &warning {
                     println!("{warning}");
                 }

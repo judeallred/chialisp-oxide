@@ -142,7 +142,11 @@ pub fn solution_mismatch(program: &Program, solution: &Value) -> Option<String> 
         .iter()
         .zip(&program.parameters)
         .find_map(|(value, parameter)| {
-            mismatch(value, &parameter.ty, &format!("argument `{}`", parameter.name))
+            mismatch(
+                value,
+                &parameter.ty,
+                &format!("argument `{}`", parameter.name),
+            )
         })
 }
 
@@ -166,6 +170,43 @@ pub fn stray_condition_items(output: &Value) -> Vec<usize> {
         .filter(|(_, item)| !condition_like(item))
         .map(|(index, _)| index)
         .collect()
+}
+
+/// The same check on an export's declared result type, so that `check`,
+/// `build` and the export listing can warn before anything is executed.
+pub fn stray_condition_types(result: &Type) -> Vec<usize> {
+    let Type::Tuple { items } = result else {
+        return vec![];
+    };
+    let condition = |ty: &Type| matches!(ty, Type::Tuple { items } if matches!(items.first(), Some(Type::Int { .. })));
+    if !items.iter().any(condition) {
+        return vec![];
+    }
+    items
+        .iter()
+        .enumerate()
+        .filter(|(_, item)| !condition(item))
+        .map(|(index, _)| index)
+        .collect()
+}
+
+pub fn stray_condition_type_warning(program: &Program) -> Option<String> {
+    let stray = stray_condition_types(&program.result);
+    if stray.is_empty() {
+        return None;
+    }
+    let positions = stray
+        .iter()
+        .map(|index| (index + 1).to_string())
+        .collect::<Vec<_>>()
+        .join(", ");
+    Some(format!(
+        "warning: `{}` returns a tuple of conditions whose item {positions} is not itself a \
+         condition (for example an `Option<..>` or an array of conditions). Consensus does not \
+         enforce a condition nested inside another list. Return each condition as its own \
+         tuple element, or put an optional condition at the tail of a `Cons`.",
+        program.name
+    ))
 }
 
 pub fn stray_condition_warning(output: &Value) -> Option<String> {
@@ -213,6 +254,39 @@ mod tests {
     }
 
     #[test]
+    fn result_types_with_nested_conditions_are_flagged_statically() {
+        let int = Type::Int {
+            bits: 64,
+            signed: false,
+        };
+        let condition = Type::Tuple {
+            items: vec![int.clone(), Type::Bytes { len: 32 }, int.clone()],
+        };
+        let optional = Type::Optional {
+            item: Box::new(condition.clone()),
+        };
+        let array = Type::Tuple {
+            items: vec![condition.clone(), condition.clone()],
+        };
+        let tuple = |items: Vec<Type>| Type::Tuple { items };
+        assert_eq!(
+            stray_condition_types(&tuple(vec![
+                condition.clone(),
+                optional,
+                condition.clone(),
+                array
+            ])),
+            [1, 3]
+        );
+        assert!(
+            stray_condition_types(&tuple(vec![condition.clone(), condition.clone()])).is_empty()
+        );
+        // Pure results: a number, or a tuple of numbers.
+        assert!(stray_condition_types(&int).is_empty());
+        assert!(stray_condition_types(&tuple(vec![int.clone(), int.clone()])).is_empty());
+    }
+
+    #[test]
     fn integers_explain_padding_and_range() {
         assert_eq!(canonical_integer(&[]), Some(0));
         assert_eq!(canonical_integer(&[0x65]), Some(101));
@@ -225,10 +299,26 @@ mod tests {
             signed: false,
         };
         assert!(mismatch(&value("255"), &u8_type, "x").is_none());
-        assert!(mismatch(&value("256"), &u8_type, "x").unwrap().contains("out of range"));
-        assert!(mismatch(&value("-1"), &u8_type, "x").unwrap().contains("out of range"));
-        assert!(mismatch(&value("0x0065"), &u8_type, "x").unwrap().contains("shortest"));
-        assert!(mismatch(&value("(1)"), &u8_type, "x").unwrap().contains("found a pair"));
+        assert!(
+            mismatch(&value("256"), &u8_type, "x")
+                .unwrap()
+                .contains("out of range")
+        );
+        assert!(
+            mismatch(&value("-1"), &u8_type, "x")
+                .unwrap()
+                .contains("out of range")
+        );
+        assert!(
+            mismatch(&value("0x0065"), &u8_type, "x")
+                .unwrap()
+                .contains("shortest")
+        );
+        assert!(
+            mismatch(&value("(1)"), &u8_type, "x")
+                .unwrap()
+                .contains("found a pair")
+        );
     }
 
     #[test]
@@ -237,14 +327,30 @@ mod tests {
             items: vec![Type::Bool, Type::Bytes { len: 2 }],
         };
         assert!(mismatch(&value("(1 0x0102)"), &tuple, "a").is_none());
-        assert!(mismatch(&value("(2 0x0102)"), &tuple, "a").unwrap().starts_with("a[0]: a bool"));
-        assert!(mismatch(&value("(1 0x01)"), &tuple, "a").unwrap().starts_with("a[1]: expected exactly 2 bytes"));
-        assert!(mismatch(&value("(1)"), &tuple, "a").unwrap().contains("found 1 items"));
+        assert!(
+            mismatch(&value("(2 0x0102)"), &tuple, "a")
+                .unwrap()
+                .starts_with("a[0]: a bool")
+        );
+        assert!(
+            mismatch(&value("(1 0x01)"), &tuple, "a")
+                .unwrap()
+                .starts_with("a[1]: expected exactly 2 bytes")
+        );
+        assert!(
+            mismatch(&value("(1)"), &tuple, "a")
+                .unwrap()
+                .contains("found 1 items")
+        );
         let optional = Type::Optional {
             item: Box::new(Type::Bool),
         };
         assert!(mismatch(&value("()"), &optional, "o").is_none());
         assert!(mismatch(&value("(1)"), &optional, "o").is_none());
-        assert!(mismatch(&value("1"), &optional, "o").unwrap().contains("one-item list"));
+        assert!(
+            mismatch(&value("1"), &optional, "o")
+                .unwrap()
+                .contains("one-item list")
+        );
     }
 }

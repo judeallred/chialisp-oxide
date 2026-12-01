@@ -13,26 +13,36 @@ and an alternate Markdown link in each page's head.
 ## Start from an ordinary Cargo library
 
 The facade package is `chialisp-oxide`; import it as `chialisp_oxide`. All project
-crates are unpublished. Use a path dependency from a checkout, or a reviewed
-Git dependency pinned to a full commit; do not invent a crates.io release.
-Use `examples/cargo-puzzles/Cargo.toml` and its real library as the consumer
-template. Use the checkout's `rust-toolchain.toml`: currently
-`nightly-2026-07-14`, with matching `rustc-dev` and `llvm-tools-preview`.
-
-From the repository root:
+crates are unpublished. Install the two tools from the repository with the
+pinned nightly (currently `nightly-2026-07-14`, with matching `rustc-dev` and
+`llvm-tools-preview`); do not invent a crates.io release.
 
 ```sh
-cargo build --locked -p cargo-chialisp-oxide -p chialisp-oxide-driver -p chialisp-oxide-cli
-export PATH="$PWD/target/debug:$PATH"
-cargo check --manifest-path examples/cargo-puzzles/Cargo.toml --locked
-cargo test --manifest-path examples/cargo-puzzles/Cargo.toml --locked
-cargo chialisp-oxide check --manifest-path examples/cargo-puzzles/Cargo.toml --locked
-cargo chialisp-oxide build --manifest-path examples/cargo-puzzles/Cargo.toml --locked
+rustup toolchain install nightly-2026-07-14 --component rustc-dev --component llvm-tools-preview
+cargo +nightly-2026-07-14 install --locked --git https://github.com/judeallred/chialisp-oxide \
+    cargo-chialisp-oxide chialisp-oxide-driver
+
+cargo chialisp-oxide new my-puzzle && cd my-puzzle   # an ordinary Cargo library
+cargo test                                           # native Rust tests
+cargo chialisp-oxide check                           # also check the CLVM subset
+cargo chialisp-oxide run                             # list exports and solution shapes
+cargo chialisp-oxide run pay --solution '(101)'      # execute the compiled CLVM
+cargo chialisp-oxide spend pay --solution '(101)'    # spend a local simulator coin
+cargo chialisp-oxide build                           # write the artifact bundle
 ```
 
-This builds the Cargo subcommand, compiler driver and `chialisp-oxide` execution
-CLI. The execution CLI replays a selected bundle's serialized CLVM with `run`;
-it does not validate a complete coin spend.
+`new` pins the SDK to the commit the tools were built from. In a checkout,
+build the tools with `cargo build --locked -p cargo-chialisp-oxide -p chialisp-oxide-driver`,
+put `target/debug` on `PATH`, and `new` uses that checkout's path. Ordinary
+`cargo check` only proves native Rust compiles. `run` and `spend` rebuild first
+and explain a rejection: a solution of the wrong shape is distinguished from
+your own failed `assert!`. `spend` submits a real spend bundle to
+chia-wallet-sdk's simulator; `--test-key NAME` signs with a public throwaway
+key printed by `cargo chialisp-oxide test-key NAME`, and `--blocks`/`--seconds`
+advance the chain for timelocks (a relative timelock needs `--blocks 1` or
+more). It spends one coin whose whole puzzle is the export; curried instances
+and multi-coin spends need a Rust test. A VM result alone does not validate a
+complete coin spend.
 
 Mark exported free functions with `#[chialisp_oxide::puzzle]`. Ordinary Cargo
 checks native Rust. The additional command checks the reachable CLVM subset
@@ -139,10 +149,15 @@ the CLVM frontend rejects. Consult the
 [current subset](https://judeallred.github.io/chialisp-oxide/reference/supported-rust/)
 instead of inferring support from a successful `cargo check`.
 
-- Prefer plain `assert!(condition)`; formatted panic/assertion messages bring
-  unsupported formatting calls into the reachable graph.
-- Use supported helpers or explicit supported recursion instead of assuming
-  iterator chains, arbitrary trait dispatch or cross-crate libraries lower.
+- `assert!`, `assert_eq!`, `assert_ne!` and `panic!` work with a literal
+  message or none. Messages with placeholders bring unsupported formatting
+  calls into the reachable graph.
+- There are no `for`/`while` loops, iterators, user enums, `Vec`, traits or
+  generics inside a puzzle yet. Unroll fixed counts, destructure arrays, use
+  recursion, and model a choice as `bool`, `Option<T>` or a `u8` constant.
+- Return one tuple element per condition. An `Option<Condition>` or an array of
+  conditions inside a tuple compiles but consensus does not enforce it; put an
+  optional condition only at the tail of a `Cons`.
 - Concrete local `move` closures can snapshot supported whole-root Copy/drop-free
   fixed values and immutable SDK Tree values. Keep closure bindings immutable;
   shared/projected/owned captures and generic `F: Fn` helpers need separate support.
@@ -151,6 +166,8 @@ instead of inferring support from a successful `cargo check`.
   are specific exceptions, not support for arbitrary references or allocators.
 - Prefer ordinary implicit `Copy` reuse of SDK values to `.clone()`. Do not
   replace a rejected operation with unchecked arithmetic or permissive parsing.
+- The complete "you wrote X, write Y" table is at the top of the
+  [current subset](https://judeallred.github.io/chialisp-oxide/reference/supported-rust/).
 - Use a small repro for a missing construct. Extend the compiler with explicit
   semantics and regressions rather than pretending a Rust-looking DSL is Rust.
 

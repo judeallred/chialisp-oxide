@@ -110,6 +110,27 @@ fn a_scaffolded_package_builds_runs_and_spends_outside_the_workspace() {
             text(&rejected)
         );
     }
+    // The explanation separates a mis-shaped solution from the puzzle's own check.
+    let own = launcher(
+        &package,
+        &target,
+        &["run", "pay", "--solution", "(601)", "--offline"],
+    );
+    assert!(
+        text(&own).contains("your puzzle's own logic rejected it"),
+        "{}",
+        text(&own)
+    );
+    let padded = launcher(
+        &package,
+        &target,
+        &["run", "pay", "--solution", "(0x0065)", "--offline"],
+    );
+    assert!(
+        text(&padded).contains("argument `amount`: 0x0065 is not the shortest encoding"),
+        "{}",
+        text(&padded)
+    );
     // An exhausted budget is inconclusive, never a policy rejection.
     let starved = launcher(
         &package,
