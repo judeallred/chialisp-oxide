@@ -7,7 +7,7 @@ use chia_bls::{SecretKey, Signature};
 use chia_protocol::{Bytes32, SpendBundle};
 use chia_sdk_test::{Simulator, SimulatorError};
 use chialisp_oxide_backend_experiment::{
-    Execution, Outcome, assemble_value, disassemble_value, execute,
+    Execution, Outcome, assemble_value, disassemble_value, execute, parse_value,
 };
 use chialisp_oxide_ir::{Environment, Program, Type};
 use chialisp_oxide_simulator as simulator;
@@ -26,6 +26,9 @@ cargo chialisp-oxide run EXPORT --solution '(...)'     execute one export
 Builds the library, then runs the compiled CLVM for EXPORT on the solution.
 EXPORT is a function name such as `pay`, or a full path if names repeat.
 A typed export takes its arguments as one list: `(101)`, `(1 2)`, `()`.
+Write integers in decimal, byte arrays as `0x` hex of the exact length, bools
+as `1` or `()`, tuples/arrays/structs as nested lists, and an Option as `()`
+for None or `(VALUE)` for Some. `run` with no arguments shows each shape.
 
   --max-cost N   VM cost budget (default 11000000000).
   --json         Machine-readable result.
@@ -48,7 +51,8 @@ amounts, announcements, timelocks and BLS signatures are really checked.
   --test-key NAME     Sign with the throwaway key from `test-key NAME`; repeatable.
   --secret-key HEX    Sign with this 32-byte BLS secret key; repeatable.
   --blocks N          Farm N empty blocks between funding and spending.
-  --seconds N         Advance the simulator clock by N seconds before spending.
+  --seconds N         Advance the simulator clock, which starts at 0, by N seconds
+                      before spending (so `--seconds 130` satisfies time 130).
   --json              Machine-readable result.
   Build options such as --manifest-path, -p, --features and --no-optimize apply.
 
@@ -168,7 +172,7 @@ fn exports(manifest_path: &Path) -> Result<Vec<Export>> {
     Ok(exports)
 }
 
-fn render(ty: &Type) -> String {
+pub(crate) fn render(ty: &Type) -> String {
     match ty {
         Type::Atom => "atom".into(),
         Type::Tree => "tree".into(),
@@ -274,22 +278,38 @@ fn exit_code(execution: &Execution) -> i32 {
     }
 }
 
-fn describe_failure(execution: &Execution) -> String {
+fn describe_failure(execution: &Execution, program: &Program, solution: &[u8]) -> String {
     let code = execution
         .failure
         .and_then(|failure| serde_json::to_value(failure).ok())
         .and_then(|value| value["code"].as_str().map(str::to_owned))
         .unwrap_or_else(|| "unknown".into());
-    match execution.outcome {
-        Outcome::Rejected => format!(
-            "Rejected by the program ({code}). A failed assertion, a checked-arithmetic \
-             overflow and a solution of the wrong shape all end this way."
-        ),
-        _ => format!(
+    if execution.outcome != Outcome::Rejected {
+        return format!(
             "Inconclusive ({code}): the VM stopped for a resource or infrastructure reason. \
              This is not evidence that the policy rejects the solution."
-        ),
+        );
     }
+    // Explain the VM's verdict; this host-side reading never decides it.
+    let hint = match parse_value(solution) {
+        Ok(value) => match crate::shape::solution_mismatch(program, &value) {
+            Some(problem) => format!(
+                "The solution does not match the export's typed shape, which the compiled \
+                 decoder rejects before your code runs:\n  {problem}\n  expected {}",
+                signature(program)
+            ),
+            None if program.environment == Environment::Strict => {
+                "The solution has the expected shape, so your puzzle's own logic rejected it: \
+                 a failed `assert!`, a `panic!`, or checked arithmetic that overflowed."
+                    .into()
+            }
+            None => "A failed assertion, a panic, checked-arithmetic overflow or a failed \
+                     projection of the raw solution ends this way."
+                .into(),
+        },
+        Err(_) => String::new(),
+    };
+    format!("Rejected by the program ({code}).\n{hint}")
 }
 
 fn exit(code: i32) -> Result<()> {
@@ -331,13 +351,20 @@ pub fn run(args: &[String]) -> Result<()> {
             }))?
         );
     } else if let Outcome::Accepted { output_hex } = &execution.outcome {
+        let output = hex::decode(output_hex)?;
         println!(
             "Accepted, VM cost {}.\n{}",
             execution.cost.unwrap_or_default(),
-            disassemble_value(&hex::decode(output_hex)?)?
+            disassemble_value(&output)?
         );
+        if let Some(warning) = crate::shape::stray_condition_warning(&parse_value(&output)?) {
+            println!("{warning}");
+        }
     } else {
-        println!("{}", describe_failure(&execution));
+        println!(
+            "{}",
+            describe_failure(&execution, &export.program, &assemble_value(solution)?)
+        );
     }
     exit(exit_code(&execution))
 }
@@ -365,7 +392,7 @@ pub fn spend(args: &[String]) -> Result<()> {
     // reaches condition validation.
     let execution = execute(&export.bytes, solution_text, DEFAULT_MAX_COST)?;
     let Outcome::Accepted { output_hex } = &execution.outcome else {
-        let message = describe_failure(&execution);
+        let message = describe_failure(&execution, &export.program, &solution);
         if request.json {
             println!(
                 "{}",
@@ -377,7 +404,9 @@ pub fn spend(args: &[String]) -> Result<()> {
         }
         return exit(exit_code(&execution));
     };
-    let conditions = disassemble_value(&hex::decode(output_hex)?)?;
+    let output = hex::decode(output_hex)?;
+    let conditions = disassemble_value(&output)?;
+    let warning = crate::shape::stray_condition_warning(&parse_value(&output)?);
 
     let mut ledger = Simulator::new();
     let coin = simulator::create_coin(&mut ledger, &export.bytes, amount)?;
@@ -395,11 +424,13 @@ pub fn spend(args: &[String]) -> Result<()> {
     let puzzle_hash = hex::encode(coin.puzzle_hash);
     match result {
         Ok(_) => {
-            let children: Vec<_> = ledger
+            let mut children: Vec<_> = ledger
                 .children(coin.coin_id())
                 .into_iter()
                 .map(|state| state.coin)
                 .collect();
+            // The simulator's map order is unstable; report deterministically.
+            children.sort_by_key(|child| (child.puzzle_hash, child.amount));
             let paid: u64 = children.iter().map(|child| child.amount).sum();
             if request.json {
                 let created: Vec<_> = children
@@ -414,7 +445,7 @@ pub fn spend(args: &[String]) -> Result<()> {
                     json!({"entry": export.entry, "status": "accepted",
                            "puzzle_hash": puzzle_hash, "amount": amount,
                            "conditions": conditions, "created": created,
-                           "fee": amount - paid})
+                           "fee": amount - paid, "warning": warning})
                 );
             } else {
                 println!(
@@ -430,6 +461,9 @@ pub fn spend(args: &[String]) -> Result<()> {
                     );
                 }
                 println!("  fee {} mojos", amount - paid);
+                if let Some(warning) = &warning {
+                    println!("{warning}");
+                }
             }
             Ok(())
         }
@@ -439,7 +473,8 @@ pub fn spend(args: &[String]) -> Result<()> {
                     "{}",
                     json!({"entry": export.entry, "status": "rejected",
                            "puzzle_hash": puzzle_hash, "amount": amount,
-                           "conditions": conditions, "consensus_error": format!("{code:?}")})
+                           "conditions": conditions, "consensus_error": format!("{code:?}"),
+                           "warning": warning})
                 );
             } else {
                 println!(
@@ -447,6 +482,9 @@ pub fn spend(args: &[String]) -> Result<()> {
                      Conditions: {conditions}\n\
                      Spend rejected by consensus validation: {code:?}"
                 );
+                if let Some(warning) = &warning {
+                    println!("{warning}");
+                }
             }
             exit(2)
         }

@@ -156,6 +156,57 @@ impl<'tcx> Lowerer<'tcx> {
             || self
                 .tcx
                 .is_diagnostic_item(rustc_span::Symbol::intern("panic_explicit"), id)
+            || self.diverging_core_panicking_function(id)
+    }
+
+    /// The other entry points of the actual core panicking module, such as the
+    /// `assert_failed` that `assert_eq!` and `assert_ne!` call. Identity is the
+    /// module that owns the `panic_fmt` language item in the real core crate
+    /// plus a never-returning signature; a display path is not consulted.
+    fn diverging_core_panicking_function(&self, id: DefId) -> bool {
+        let Some(panic_fmt) = self.tcx.lang_items().panic_fmt() else {
+            return false;
+        };
+        !id.is_local()
+            && id.krate == panic_fmt.krate
+            && matches!(self.tcx.def_kind(id), rustc_hir::def::DefKind::Fn)
+            && self.tcx.parent(id) == self.tcx.parent(panic_fmt)
+            && self
+                .tcx
+                .fn_sig(id)
+                .skip_binder()
+                .output()
+                .skip_binder()
+                .is_never()
+    }
+
+    /// `core::fmt::Arguments::from_str`, the total constructor rustc emits for
+    /// a literal `assert!`/`panic!` message. Recognized by the actual core
+    /// `format_arguments` language item, never by a display path. Its result
+    /// can only feed a panic entry point, which already rejects without
+    /// reading its arguments, so lowering skips the call and leaves the
+    /// destination uninitialized: any other read of it fails closed.
+    fn panic_message_literal(&self, id: DefId) -> bool {
+        let language = self.tcx.lang_items();
+        let Some(arguments) = language.format_arguments() else {
+            return false;
+        };
+        if id.is_local()
+            || arguments.krate != id.krate
+            || language.panic_fn().is_none_or(|panic| panic.krate != id.krate)
+            || !matches!(self.tcx.def_kind(id), rustc_hir::def::DefKind::AssocFn)
+            || self.tcx.item_name(id).as_str() != "from_str"
+        {
+            return false;
+        }
+        let implementation = self.tcx.parent(id);
+        matches!(self.tcx.def_kind(implementation), rustc_hir::def::DefKind::Impl { of_trait: false })
+            && self
+                .tcx
+                .type_of(implementation)
+                .skip_binder()
+                .ty_adt_def()
+                .is_some_and(|adt| adt.did() == arguments)
     }
 
     fn allowed_external(&self, id: DefId) -> bool {
@@ -306,8 +357,27 @@ impl<'tcx> Lowerer<'tcx> {
     fn error(&self, span: Span, message: impl std::fmt::Display) -> String {
         format!(
             "{}: {message}",
-            self.tcx.sess.source_map().span_to_diagnostic_string(span)
+            self.tcx
+                .sess
+                .source_map()
+                .span_to_diagnostic_string(self.user_span(span))
         )
+    }
+
+    /// Code expanded from a standard-library macro (`assert!`, `panic!`,
+    /// `assert_eq!`) has spans inside that library. Report where the author
+    /// invoked the macro instead. This only selects the location printed in a
+    /// diagnostic; no lowering decision reads it.
+    fn user_span(&self, span: Span) -> Span {
+        let source_map = self.tcx.sess.source_map();
+        let local = |span: Span| {
+            source_map.lookup_source_file(span.lo()).cnum == rustc_hir::def_id::LOCAL_CRATE
+        };
+        if span.is_dummy() || local(span) {
+            return span;
+        }
+        let call = span.source_callsite();
+        if !call.is_dummy() && local(call) { call } else { span }
     }
 
     fn legacy_error(&self, span: Span, message: impl std::fmt::Display) -> LegacyError {
@@ -726,6 +796,17 @@ impl<'tcx> Lowerer<'tcx> {
                         Expr::Reject {
                             message: self.error(span, "Rust panic/assertion rejects the puzzle"),
                         }
+                    } else if self.panic_message_literal(*id) {
+                        self.block(
+                            body,
+                            target.ok_or_else(|| {
+                                self.legacy_error(span, "panic message construction must return")
+                            })?,
+                            locals,
+                            path,
+                            stack,
+                            patterns,
+                        )?
                     } else if self.hash_primitive(body, func, args, *destination, span)? {
                         // Runtime graph selection handles every source hash. The
                         // acyclic constant path must never duplicate or drop it.

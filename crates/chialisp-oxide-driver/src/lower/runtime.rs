@@ -212,6 +212,12 @@ impl<'tcx> Lowerer<'tcx> {
                         if self.panic_function(*id) {
                             continue;
                         }
+                        if self.panic_message_literal(*id) {
+                            pending.push(target.ok_or_else(|| {
+                                self.error(span, "panic message construction must return")
+                            })?);
+                            continue;
+                        }
                         if self.optional_method(*id) {
                             return Err(self.error(span, "optional lists do not yet support Option methods; use output construction and opaque helper passing"));
                         }
@@ -956,6 +962,17 @@ impl<'tcx> Lowerer<'tcx> {
                                 message: self
                                     .error(span, "Rust panic/assertion rejects the puzzle"),
                             }
+                        } else if self.panic_message_literal(*id) {
+                            self.runtime_block(
+                                body,
+                                target.ok_or_else(|| {
+                                    self.error(span, "panic message construction must return")
+                                })?,
+                                locals,
+                                path,
+                                runtime,
+                                patterns,
+                            )?
                         } else if self.hash_primitive(body, func, args, *destination, span)? {
                             let parts = args
                                 .iter()

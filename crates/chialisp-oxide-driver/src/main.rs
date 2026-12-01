@@ -12,6 +12,7 @@ extern crate rustc_target;
 
 mod cargo;
 mod exports;
+mod help;
 mod lower;
 mod source_receipt;
 mod toolchain;
@@ -347,7 +348,7 @@ fn finish(args: Vec<String>, driver: &mut Driver) -> std::process::ExitCode {
         return status;
     }
     if let Err(error) = &driver.result {
-        eprintln!("error: chialisp-oxide: {error}");
+        eprintln!("{}", help::report(error));
         return std::process::ExitCode::FAILURE;
     }
     if let Some(capture) = &driver.source_capture {

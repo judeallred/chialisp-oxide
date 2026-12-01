@@ -3,6 +3,7 @@ mod exec;
 mod options;
 mod registry;
 mod scaffold;
+mod shape;
 mod source_receipt;
 
 use anyhow::{Context, Result, ensure};
@@ -124,6 +125,53 @@ fn reject_existing_wrappers() -> Result<()> {
         );
     }
     Ok(())
+}
+
+/// Run Cargo, forwarding its diagnostics but not the kilobyte-long
+/// "process didn't exit successfully: `driver rustc --crate-name ...`" line
+/// Cargo adds after a wrapper failure. The driver's own error precedes it and
+/// is the useful part; nothing else is removed or reordered.
+fn run_without_wrapper_dump(mut command: Command) -> Result<std::process::ExitStatus> {
+    use std::io::{BufRead, IsTerminal, Write};
+    if std::io::stderr().is_terminal() && std::env::var_os("CARGO_TERM_COLOR").is_none() {
+        command.env("CARGO_TERM_COLOR", "always");
+    }
+    let mut child = command.stderr(std::process::Stdio::piped()).spawn()?;
+    let mut reader = std::io::BufReader::new(child.stderr.take().context("Cargo stderr")?);
+    let mut stderr = std::io::stderr().lock();
+    // A "Caused by:" heading is held until the line after it is known.
+    let mut held: Option<Vec<u8>> = None;
+    let mut line = Vec::new();
+    loop {
+        line.clear();
+        if reader.read_until(b'\n', &mut line)? == 0 {
+            break;
+        }
+        let text = String::from_utf8_lossy(&line);
+        if is_wrapper_dump(&text) {
+            held = None;
+            continue;
+        }
+        if let Some(heading) = held.take() {
+            stderr.write_all(&heading)?;
+        }
+        if text.trim() == "Caused by:" {
+            held = Some(line.clone());
+        } else {
+            stderr.write_all(&line)?;
+        }
+    }
+    if let Some(heading) = held {
+        stderr.write_all(&heading)?;
+    }
+    Ok(child.wait()?)
+}
+
+fn is_wrapper_dump(line: &str) -> bool {
+    line.trim_start()
+        .starts_with("process didn't exit successfully:")
+        && line.contains("chialisp-oxide-driver")
+        && line.contains("--crate-name")
 }
 
 fn select<'a>(metadata: &'a Metadata, options: &options::Options) -> Result<&'a Package> {
@@ -315,13 +363,13 @@ fn build(options: options::Options, quiet: bool) -> Result<Option<PathBuf>> {
     if let Some(capture) = &capture {
         capture.configure(&mut command);
     }
-    let status = command
+    command
         .env("RUSTC_WRAPPER", &driver)
         .env("RUSTC", &rustc)
         .env("CHIALISP_OXIDE_CARGO_MODE", "1")
         .env("CHIALISP_OXIDE_PRIMARY_PACKAGES", crate_name)
-        .env("CHIALISP_OXIDE_OUTPUT_DIR", &work)
-        .status()?;
+        .env("CHIALISP_OXIDE_OUTPUT_DIR", &work);
+    let status = run_without_wrapper_dump(command)?;
     ensure!(
         status.success(),
         "Rust/CLVM checking failed; no new artifacts published"

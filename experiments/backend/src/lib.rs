@@ -257,9 +257,48 @@ pub fn assemble_value(text: &str) -> Result<Vec<u8>> {
     let ptr = rue_clvm::assemble(&mut a, text)?;
     Ok(node_to_bytes(&a, ptr)?)
 }
+/// A parsed CLVM value for host-side inspection of small, user-supplied data.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Value {
+    Atom(Vec<u8>),
+    Pair(Box<Value>, Box<Value>),
+}
+impl Value {
+    /// The items of a proper list, or `None` for an atom or an improper tail.
+    pub fn list(&self) -> Option<Vec<&Value>> {
+        let mut items = vec![];
+        let mut current = self;
+        loop {
+            match current {
+                Value::Atom(bytes) => return bytes.is_empty().then_some(items),
+                Value::Pair(first, rest) => {
+                    items.push(first.as_ref());
+                    current = rest;
+                }
+            }
+        }
+    }
+}
+/// Parse serialized CLVM, refusing trees too deep for simple host recursion.
+pub fn parse_value(bytes: &[u8]) -> Result<Value> {
+    use clvmr::allocator::SExp;
+    fn build(a: &Allocator, node: NodePtr, depth: usize) -> Result<Value> {
+        anyhow::ensure!(depth < 2_000, "CLVM value is nested too deeply to inspect");
+        Ok(match a.sexp(node) {
+            SExp::Atom => Value::Atom(a.atom(node).as_ref().to_vec()),
+            SExp::Pair(first, rest) => Value::Pair(
+                Box::new(build(a, first, depth + 1)?),
+                Box::new(build(a, rest, depth + 1)?),
+            ),
+        })
+    }
+    let mut a = Allocator::new();
+    let root = node_from_bytes(&mut a, bytes)?;
+    build(&a, root, 0)
+}
 /// Render serialized CLVM data (for example returned conditions) as text.
 /// Nothing is interpreted as an operator or as text: nil prints as `()`, a
-/// minimally encoded integer of at most eight bytes as decimal, and any other
+/// minimally encoded integer of at most nine bytes (any `u64`) as decimal, and any other
 /// atom (hashes, keys, padded numbers) as `0x` hex.
 pub fn disassemble_value(bytes: &[u8]) -> Result<String> {
     use clvmr::allocator::SExp;
@@ -271,7 +310,7 @@ pub fn disassemble_value(bytes: &[u8]) -> Result<String> {
             [0xff, next, ..] => next & 0x80 == 0,
             _ => true,
         };
-        if !minimal || bytes.len() > 8 {
+        if !minimal || bytes.len() > 9 {
             return format!("0x{}", hex::encode(bytes));
         }
         let mut value = if bytes[0] & 0x80 != 0 { -1i128 } else { 0 };
@@ -341,6 +380,7 @@ mod value_text_tests {
                 "((51 0x4242424242424242424242424242424242424242424242424242424242424242 101) ())",
             ),
             ("(1 2 . 3)", "(1 2 . 3)"),
+            ("(0x00ffffffffffffffff)", "(18446744073709551615)"),
             ("(() . ())", "(())"),
         ] {
             let bytes = assemble_value(source).unwrap();
