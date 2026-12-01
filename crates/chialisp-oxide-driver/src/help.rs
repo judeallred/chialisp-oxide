@@ -160,8 +160,36 @@ pub fn advice(diagnostic: &str) -> Option<&'static str> {
         .map(|(_, advice)| *advice)
 }
 
+/// Standard-library macro locations seen while lowering, with the author's
+/// call site for each. Display only; bounded so a large crate cannot grow it.
+static CALL_SITES: std::sync::Mutex<Vec<(String, String)>> = std::sync::Mutex::new(Vec::new());
+
+pub fn remember_call_site(library_location: &str, author_location: &str) {
+    if let Ok(mut sites) = CALL_SITES.lock()
+        && sites.len() < 4_096
+        && !sites.iter().any(|(library, _)| library == library_location)
+    {
+        sites.push((library_location.to_owned(), author_location.to_owned()));
+    }
+}
+
+/// Show the author's line first when the diagnostic starts inside a macro
+/// defined by the standard library.
+fn at_call_site(diagnostic: &str) -> String {
+    let Ok(sites) = CALL_SITES.lock() else {
+        return diagnostic.to_owned();
+    };
+    for (library, author) in sites.iter() {
+        if let Some(message) = diagnostic.strip_prefix(library.as_str()) {
+            return format!("{author}{message} (in a macro expanded from {library})");
+        }
+    }
+    diagnostic.to_owned()
+}
+
 /// The complete report line for a rejection.
 pub fn report(diagnostic: &str) -> String {
+    let diagnostic = &at_call_site(diagnostic);
     let reference = "https://judeallred.github.io/chialisp-oxide/reference/supported-rust/";
     match advice(diagnostic) {
         Some(advice) => format!(

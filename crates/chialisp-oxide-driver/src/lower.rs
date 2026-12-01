@@ -392,19 +392,20 @@ impl<'tcx> Lowerer<'tcx> {
     }
 
     fn error(&self, span: Span, message: impl std::fmt::Display) -> String {
-        format!(
-            "{}: {message}",
-            self.tcx
-                .sess
-                .source_map()
-                .span_to_diagnostic_string(self.user_span(span))
-        )
+        let source_map = self.tcx.sess.source_map();
+        let location = source_map.span_to_diagnostic_string(span);
+        // The returned text is also embedded in typed IR as a rejection
+        // message, so it keeps the exact span rustc reports. Code expanded
+        // from a standard-library macro (`assert!`, `panic!`) has spans inside
+        // that library; remember where the author invoked the macro so the
+        // final report can show that line. No lowering decision reads it.
+        let user = self.user_span(span);
+        if user != span {
+            crate::help::remember_call_site(&location, &source_map.span_to_diagnostic_string(user));
+        }
+        format!("{location}: {message}")
     }
 
-    /// Code expanded from a standard-library macro (`assert!`, `panic!`,
-    /// `assert_eq!`) has spans inside that library. Report where the author
-    /// invoked the macro instead. This only selects the location printed in a
-    /// diagnostic; no lowering decision reads it.
     fn user_span(&self, span: Span) -> Span {
         let source_map = self.tcx.sess.source_map();
         let local = |span: Span| {
