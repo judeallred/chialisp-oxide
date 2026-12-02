@@ -177,7 +177,8 @@ establish CATalog, XCHandles, live Testnet11 or compiler-preservation claims.
 
 The owner's October 20 priority change puts authoring, validation, puzzle coverage
 and documentation ahead of further optimization. The
-[open issues](https://github.com/judeallred/chialisp-oxide/issues) are part of this
+open beads (`bd ready`; `oxide-N` is GitHub issue #N for the issues imported from
+[GitHub](https://github.com/judeallred/chialisp-oxide/issues)) are part of this
 backlog; this ordering does not mark their acceptance criteria complete.
 
 1. Keep agent discovery

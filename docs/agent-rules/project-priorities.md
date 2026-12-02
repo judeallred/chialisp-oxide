@@ -25,7 +25,7 @@
 - Follow the owner's October 20 direction: correctness, readable Rust authoring,
   validated puzzle coverage, security testing, and documentation take priority
   over further compiler cost optimization.
-- Review the open GitHub issues alongside `docs/roadmap.md` before selecting the
+- Review the open beads (`bd ready`; see [issue-tracking.md](issue-tracking.md)) alongside `docs/roadmap.md` before selecting the
   next milestone. Record dependencies and incomplete acceptance criteria honestly.
 - Validation guides (#24), Chialisp syntax highlighting (#8) and agent
   authoring/discovery (#25) have shipped. Actual Codex and Claude Code

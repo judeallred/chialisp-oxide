@@ -14,12 +14,13 @@ this file:
 - [Optimizer boundaries](docs/agent-rules/optimizer-semantics.md)
 - [Hash primitive boundary](docs/agent-rules/hash-primitive-boundary.md)
 - [Registry dependencies](docs/agent-rules/registry-dependencies.md)
+- [Issue tracking with Beads](docs/agent-rules/issue-tracking.md)
 
 **Writing puzzles with the SDK?** Start with [docs/llms.md](docs/llms.md).
 The rules below cover contributing to the compiler and evidence pipeline.
 Current priorities follow [project-priorities.md](docs/agent-rules/project-priorities.md):
 authoring, validation, coverage and documentation precede further optimization;
-review the open GitHub issues when choosing the next milestone.
+run `bd ready` and review the open beads when choosing the next milestone.
 
 Build toward goals.md; record current capabilities and gaps without shrinking the goals.
 Use docs/compiler-approach.md for architectural context and docs/verification.md for claim scope.
