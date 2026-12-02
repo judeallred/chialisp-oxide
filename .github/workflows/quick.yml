@@ -2,7 +2,12 @@ name: Quick checks
 # The fast gate for every push and pull request. The complete evidence replay
 # ("Compiler and verification") runs for main, where it gates Pages, and on
 # demand for any branch through workflow_dispatch.
-on: [push, pull_request]
+on:
+  push:
+    # Tracker-only commits change no code, documentation or evidence.
+    paths-ignore: ['.beads/**']
+  pull_request:
+    paths-ignore: ['.beads/**']
 permissions:
   contents: read
 concurrency:

@@ -22,6 +22,13 @@ working tracker.
 - Priorities follow [project-priorities.md](project-priorities.md): P1 is the
   current MVP work, P2 is useful and smaller, P3 is deferred, P4 is background
   study. Change a priority only when that file changes or the owner says so.
+- Two labels carry scheduling facts. `needs-compute` marks work that cannot
+  land without heavy local computation, usually a full evidence capture; such
+  beads are deferred (`bd defer`) and return with `bd undefer` only when the
+  owner says compute is available. `needs-owner` marks work waiting on the
+  owner: a wallet action, a decision, or people outside the project. Prepared
+  branches are named in the bead's notes.
+- A commit that touches only `.beads/` skips both CI workflows.
 - The database is an embedded Dolt store under `.beads/embeddeddolt/`, which is
   not committed. `.beads/issues.jsonl` is the committed, reviewable copy:
   refresh it with `bd export -o .beads/issues.jsonl` and commit it with the

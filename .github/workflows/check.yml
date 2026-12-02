@@ -5,6 +5,8 @@ name: Compiler and verification
 on:
   push:
     branches: [main]
+    # Tracker-only commits change no code, documentation or evidence.
+    paths-ignore: ['.beads/**']
   workflow_dispatch:
 permissions:
   contents: read
