@@ -105,6 +105,19 @@ pub fn same_name_call(x: u64) -> u64 {
     f(x)
 }
 
+/// Reference-typed constants and a reference result are their values.
+const SEVEN: &u64 = &7;
+const PAIR: &(u64, u64) = &(1, 2);
+const NESTED: &&u64 = &&9;
+#[chialisp_oxide::puzzle]
+pub fn constants(a: u64) -> (u64, u64, u64) {
+    (*SEVEN + a, PAIR.1, **NESTED)
+}
+#[chialisp_oxide::puzzle]
+pub fn reference_result() -> &'static (u64, u64) {
+    PAIR
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -119,6 +132,8 @@ mod tests {
         assert_eq!(messages(3, false), 4);
         assert_eq!(equal(5, 5, [1, 2]), 5);
         assert_eq!(same_name_call(5), 7);
+        assert_eq!(constants(3), (10, 2, 9));
+        assert_eq!(*reference_result(), (1, 2));
         assert_eq!(borrowed(&40, &(2, true)), 42);
         assert_eq!(borrowed(&40, &(2, false)), 40);
         for bad in [

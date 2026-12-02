@@ -170,13 +170,12 @@ fn constants_keep_general_reference_layouts_and_unsafe_memory_closed() {
             "const DATA:([&u64;0],u64)=([],2); pub fn puzzle()->([&'static u64;0],u64) { DATA }",
             "unsupported Rust type",
         ),
+        // Shared references to plain values, including `const DATA: &u64 = &7`,
+        // are their values and are executed in tests/shared_values.rs. A
+        // reference inside an array, a mutable static and raw pointers stay closed.
         (
-            "const DATA:&u64=&7; pub fn puzzle()->&'static u64 { DATA }",
-            "unsupported Rust type",
-        ),
-        (
-            "const DATA:&(u64,u64)=&(1,2); pub fn puzzle()->&'static (u64,u64) { DATA }",
-            "unsupported Rust type",
+            "static mut DATA:u64=7; pub fn puzzle()->u64 { unsafe { DATA } }",
+            "unsafe",
         ),
         (
             "const DATA:[u8;257]=[0;257]; pub fn puzzle()->[u8;257] { DATA }",

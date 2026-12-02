@@ -44,7 +44,7 @@ fn references_messages_and_equality_assertions_match_native_rust_in_both_modes()
         String::from_utf8_lossy(&output.stderr)
     );
     let programs = fixture.exports();
-    assert_eq!(programs.len(), 8);
+    assert_eq!(programs.len(), 10);
     // (export, solution, accepted value or None for a program rejection)
     let cases: &[(&str, &str, Option<&str>)] = &[
         ("methods", "(130 5)", Some("(300 500)")),
@@ -57,6 +57,8 @@ fn references_messages_and_equality_assertions_match_native_rust_in_both_modes()
         ("messages", "(10 ())", None),
         ("messages", "(3 1)", None),
         ("same_name_call", "(5)", Some("7")),
+        ("constants", "(3)", Some("(10 2 9)")),
+        ("reference_result", "()", Some("(1 2)")),
         ("borrowed", "(40 (2 1))", Some("42")),
         ("borrowed", "(40 (2 ()))", Some("40")),
         ("borrowed", "(40 (2 2))", None),

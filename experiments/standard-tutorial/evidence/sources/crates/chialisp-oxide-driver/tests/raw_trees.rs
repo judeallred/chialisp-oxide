@@ -228,7 +228,7 @@ fn raw_policy_and_borrowed_tree_subset_fail_closed_before_any_export() {
             "unsupported Rust type",
         ),
         (
-            "#[chialisp_oxide::puzzle] pub fn invalid(_: &u8) {}",
+            "#[chialisp_oxide::puzzle] pub fn invalid(_: &mut u8) {}",
             "unsupported Rust type",
         ),
         (
