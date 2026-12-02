@@ -110,6 +110,67 @@ impl<'tcx> Lowerer<'tcx> {
         }))
     }
 
+    /// A shared reference to an ordinary supported value is that value.
+    ///
+    /// Rust guarantees the referent cannot change while a shared borrow is
+    /// live unless it contains `UnsafeCell`, which `is_freeze` excludes, and
+    /// no supported operation observes a reference's address. The lowered
+    /// value is therefore the referent as it was when the borrow was created,
+    /// exactly what every later read through the reference returns.
+    ///
+    /// The admitted referents are a closed structural profile: fixed-width
+    /// integers, `bool`, tuples, fixed arrays, local records and transparent
+    /// wrappers of those, and shared references to them. `Option`, `Cons`,
+    /// trees, callables, mutable references and everything the ordinary
+    /// lowering rejects keep their own reviewed rules. The reference itself is
+    /// admitted only at the top of a local, parameter or tuple, never inside
+    /// an array or ADT, and never in a function-pointer signature.
+    pub(super) fn plain_shared_value(&self, referent: Ty<'tcx>, span: Span) -> bool {
+        !self.plain_reference_closed.get()
+            && !self.callable_signature_active.get()
+            && self.plain_referent(referent, span, 0, false)
+            && referent.is_freeze(self.tcx, ty::TypingEnv::fully_monomorphized())
+            && matches!(
+                self.lower_type(referent, span, 1),
+                Ok((lowered, _)) if !matches!(lowered, chialisp_oxide_ir::Type::Callable { .. })
+            )
+    }
+
+    fn plain_referent(&self, current: Ty<'tcx>, span: Span, depth: usize, inside: bool) -> bool {
+        if depth > 16 {
+            return false;
+        }
+        match current.kind() {
+            ty::Bool => true,
+            ty::Int(int) => int.bit_width().is_some(),
+            ty::Uint(int) => int.bit_width().is_some(),
+            // A unit referent stays closed: zero-sized captures have their own
+            // reviewed exclusions in the closure profiles.
+            ty::Tuple(items) => {
+                !items.is_empty()
+                    && items
+                        .iter()
+                        .all(|item| self.plain_referent(item, span, depth + 1, inside))
+            }
+            ty::Array(element, _) => self.plain_referent(*element, span, depth + 1, true),
+            ty::Ref(_, inner, ty::Mutability::Not) => {
+                !inside && self.plain_referent(*inner, span, depth + 1, false)
+            }
+            ty::Adt(..) => {
+                if let Ok(Some(fields)) = self.named_struct_fields(current, span) {
+                    fields
+                        .iter()
+                        .all(|field| self.plain_referent(*field, span, depth + 1, true))
+                } else if let Ok(Some(inner)) = self.transparent_inner(current, span) {
+                    self.plain_referent(inner, span, depth + 1, true)
+                } else {
+                    false
+                }
+            }
+            _ => false,
+        }
+    }
+
     pub(super) fn shared_tree_or_bytes(
         &self,
         rust_ty: Ty<'tcx>,
@@ -126,7 +187,10 @@ impl<'tcx> Lowerer<'tcx> {
                 _ if self.owned_tree_box(current, span)?.is_some() => {
                     current = self.owned_tree_box(current, span)?.unwrap();
                 }
-                _ => return Ok(self.tree_shape(current, span)?.is_some()),
+                _ => {
+                    return Ok(self.tree_shape(current, span)?.is_some()
+                        || (current != rust_ty && self.plain_shared_value(current, span)));
+                }
             }
         }
         Err(self.error(span, "shared reference nesting limit"))

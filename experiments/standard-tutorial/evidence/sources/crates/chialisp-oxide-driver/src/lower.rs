@@ -47,6 +47,9 @@ pub struct Lowerer<'tcx> {
     array_plans: RefCell<HashMap<usize, std::rc::Rc<arrays::Plan>>>,
     callable_ids: RefCell<HashMap<DefId, usize>>,
     callable_signature_active: Cell<bool>,
+    /// Set while lowering the inside of an array or ADT, where a shared
+    /// reference to a plain value is not admitted.
+    plain_reference_closed: Cell<bool>,
     zero_promoted: RefCell<HashMap<(DefId, ty::GenericArgsRef<'tcx>, Promoted), &'tcx Body<'tcx>>>,
     active_zero_promoted: RefCell<Vec<closures::promoted::Context<'tcx>>>,
     zero_closures: RefCell<HashMap<DefId, std::rc::Rc<closures::Plan<'tcx>>>>,
@@ -156,6 +159,90 @@ impl<'tcx> Lowerer<'tcx> {
             || self
                 .tcx
                 .is_diagnostic_item(rustc_span::Symbol::intern("panic_explicit"), id)
+            || self.diverging_core_panicking_function(id)
+    }
+
+    /// A block that ends by calling `assert_failed` (from `assert_eq!` or
+    /// `assert_ne!`) only prepares that call's diagnostic arguments. Every
+    /// outcome of the block is rejection: its statements contain no calls, so
+    /// they cannot diverge, and a failing statement rejects as the call does.
+    /// The block therefore lowers to one rejection without lowering those
+    /// statements. This applies only to callees that were never admitted
+    /// before, so no previously compiled program changes.
+    pub(crate) fn assertion_failure_block(&self, body: &Body<'tcx>, block: BasicBlock) -> bool {
+        // With a literal message the block first builds that message (a total
+        // constructor call) and reaches `assert_failed` in a following block.
+        let mut current = block;
+        for _ in 0..4 {
+            let TerminatorKind::Call { func, target, .. } =
+                &body.basic_blocks[current].terminator().kind
+            else {
+                return false;
+            };
+            let ty::FnDef(id, _) = func.ty(&body.local_decls, self.tcx).kind() else {
+                return false;
+            };
+            match target {
+                None => return self.diverging_core_panicking_function(*id),
+                Some(next) if self.panic_message_literal(*id) => current = *next,
+                Some(_) => return false,
+            }
+        }
+        false
+    }
+
+    /// The other entry points of the actual core panicking module, such as the
+    /// `assert_failed` that `assert_eq!` and `assert_ne!` call. Identity is the
+    /// module that owns the `panic_fmt` language item in the real core crate
+    /// plus a never-returning signature; a display path is not consulted.
+    fn diverging_core_panicking_function(&self, id: DefId) -> bool {
+        let Some(panic_fmt) = self.tcx.lang_items().panic_fmt() else {
+            return false;
+        };
+        !id.is_local()
+            && id.krate == panic_fmt.krate
+            && matches!(self.tcx.def_kind(id), rustc_hir::def::DefKind::Fn)
+            && self.tcx.parent(id) == self.tcx.parent(panic_fmt)
+            && self
+                .tcx
+                .fn_sig(id)
+                .skip_binder()
+                .output()
+                .skip_binder()
+                .is_never()
+    }
+
+    /// `core::fmt::Arguments::from_str`, the total constructor rustc emits for
+    /// a literal `assert!`/`panic!` message. Recognized by the actual core
+    /// `format_arguments` language item, never by a display path. Its result
+    /// can only feed a panic entry point, which already rejects without
+    /// reading its arguments, so lowering skips the call and leaves the
+    /// destination uninitialized: any other read of it fails closed.
+    fn panic_message_literal(&self, id: DefId) -> bool {
+        let language = self.tcx.lang_items();
+        let Some(arguments) = language.format_arguments() else {
+            return false;
+        };
+        if id.is_local()
+            || arguments.krate != id.krate
+            || language
+                .panic_fn()
+                .is_none_or(|panic| panic.krate != id.krate)
+            || !matches!(self.tcx.def_kind(id), rustc_hir::def::DefKind::AssocFn)
+            || self.tcx.item_name(id).as_str() != "from_str"
+        {
+            return false;
+        }
+        let implementation = self.tcx.parent(id);
+        matches!(
+            self.tcx.def_kind(implementation),
+            rustc_hir::def::DefKind::Impl { of_trait: false }
+        ) && self
+            .tcx
+            .type_of(implementation)
+            .skip_binder()
+            .ty_adt_def()
+            .is_some_and(|adt| adt.did() == arguments)
     }
 
     fn allowed_external(&self, id: DefId) -> bool {
@@ -175,6 +262,7 @@ impl<'tcx> Lowerer<'tcx> {
             array_plans: RefCell::new(HashMap::new()),
             callable_ids: RefCell::new(HashMap::new()),
             callable_signature_active: Cell::new(false),
+            plain_reference_closed: Cell::new(false),
             zero_closures: RefCell::new(HashMap::new()),
             captured_closures: RefCell::new(HashMap::new()),
             captured_use_plans: RefCell::new(HashMap::new()),
@@ -304,10 +392,34 @@ impl<'tcx> Lowerer<'tcx> {
     }
 
     fn error(&self, span: Span, message: impl std::fmt::Display) -> String {
-        format!(
-            "{}: {message}",
-            self.tcx.sess.source_map().span_to_diagnostic_string(span)
-        )
+        let source_map = self.tcx.sess.source_map();
+        let location = source_map.span_to_diagnostic_string(span);
+        // The returned text is also embedded in typed IR as a rejection
+        // message, so it keeps the exact span rustc reports. Code expanded
+        // from a standard-library macro (`assert!`, `panic!`) has spans inside
+        // that library; remember where the author invoked the macro so the
+        // final report can show that line. No lowering decision reads it.
+        let user = self.user_span(span);
+        if user != span {
+            crate::help::remember_call_site(&location, &source_map.span_to_diagnostic_string(user));
+        }
+        format!("{location}: {message}")
+    }
+
+    fn user_span(&self, span: Span) -> Span {
+        let source_map = self.tcx.sess.source_map();
+        let local = |span: Span| {
+            source_map.lookup_source_file(span.lo()).cnum == rustc_hir::def_id::LOCAL_CRATE
+        };
+        if span.is_dummy() || local(span) {
+            return span;
+        }
+        let call = span.source_callsite();
+        if !call.is_dummy() && local(call) {
+            call
+        } else {
+            span
+        }
     }
 
     fn legacy_error(&self, span: Span, message: impl std::fmt::Display) -> LegacyError {
@@ -332,6 +444,24 @@ impl<'tcx> Lowerer<'tcx> {
     }
 
     fn lower_type(&self, ty: Ty<'tcx>, span: Span, depth: usize) -> Result<(Type, usize), String> {
+        // Plain shared references are values only at the top of a local,
+        // parameter or tuple. Inside arrays, records, wrappers, `Option` and
+        // `Cons` the earlier closed profiles keep their exact contracts.
+        let previous = self.plain_reference_closed.get();
+        if matches!(ty.kind(), ty::Array(..) | ty::Adt(..)) {
+            self.plain_reference_closed.set(true);
+        }
+        let lowered = self.lower_type_open(ty, span, depth);
+        self.plain_reference_closed.set(previous);
+        lowered
+    }
+
+    fn lower_type_open(
+        &self,
+        ty: Ty<'tcx>,
+        span: Span,
+        depth: usize,
+    ) -> Result<(Type, usize), String> {
         if self.callable_signature_active.get() {
             self.callable_charge(span, 1)?;
         }
@@ -555,6 +685,11 @@ impl<'tcx> Lowerer<'tcx> {
                 "loops are unsupported; the puzzle control flow must be acyclic",
             ));
         }
+        if self.assertion_failure_block(body, block) {
+            return Ok(Expr::Reject {
+                message: self.error(span, "Rust panic/assertion rejects the puzzle"),
+            });
+        }
         path.push(block);
         let mut effects = Vec::new();
         let owned = self.owned_plan(body)?;
@@ -726,6 +861,17 @@ impl<'tcx> Lowerer<'tcx> {
                         Expr::Reject {
                             message: self.error(span, "Rust panic/assertion rejects the puzzle"),
                         }
+                    } else if self.panic_message_literal(*id) {
+                        self.block(
+                            body,
+                            target.ok_or_else(|| {
+                                self.legacy_error(span, "panic message construction must return")
+                            })?,
+                            locals,
+                            path,
+                            stack,
+                            patterns,
+                        )?
                     } else if self.hash_primitive(body, func, args, *destination, span)? {
                         // Runtime graph selection handles every source hash. The
                         // acyclic constant path must never duplicate or drop it.
@@ -1174,7 +1320,15 @@ impl<'tcx> Lowerer<'tcx> {
         match value {
             Rvalue::Use(operand, _) => self.operand(body, operand, locals, span),
             Rvalue::Ref(_, rustc_middle::mir::BorrowKind::Shared, place)
-                if self.shared_tree_or_bytes(place.ty(&body.local_decls, self.tcx).ty, span)? =>
+                if self.shared_tree_or_bytes(place.ty(&body.local_decls, self.tcx).ty, span)?
+                    || (!place
+                        .projection
+                        .iter()
+                        .any(|element| matches!(element, ProjectionElem::Downcast(..)))
+                        && self.plain_shared_value(
+                            place.ty(&body.local_decls, self.tcx).ty,
+                            span,
+                        )) =>
             {
                 self.place(body, *place, locals, span)
             }

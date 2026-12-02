@@ -1,0 +1,292 @@
+//! Plain-language advice appended to a subset rejection.
+//!
+//! The lowering diagnostics name the compiler construct that was refused. A
+//! newcomer needs to know which Rust they wrote and what to write instead.
+//! Advice is selected from the diagnostic text only at the final report; it
+//! never changes what is accepted and no lowering decision reads it.
+
+/// (text the diagnostic contains, advice). The first match wins, so more
+/// specific entries come first.
+const ADVICE: &[(&str, &str)] = &[
+    (
+        "IntoIterator::into_iter",
+        "`for` loops are not supported yet. Unroll a fixed number of steps, take an array apart \
+         with `let [a, b, c] = array;`, or write a recursive helper function.",
+    ),
+    (
+        "::iter::",
+        "iterators are not supported yet. Unroll a fixed number of steps, take an array apart \
+         with `let [a, b, c] = array;`, or write a recursive helper function.",
+    ),
+    (
+        "<impl [T]>::",
+        "slice and array methods such as `.iter()` and `.len()` are not supported yet. Take a \
+         fixed array apart with `let [a, b, c] = array;` and handle each element.",
+    ),
+    (
+        "loops are unsupported",
+        "`while` and `loop` are not supported yet. Unroll a fixed number of steps or write a \
+         recursive helper function; recursion is supported.",
+    ),
+    (
+        "core::fmt::rt::",
+        "formatted messages (`\"{value}\"`) in `assert!`, `panic!` and `assert_eq!` are not \
+         supported. Use a message without placeholders, or none.",
+    ),
+    (
+        "fmt::Arguments",
+        "this assertion or panic message cannot be compiled. Use a plain string literal without \
+         placeholders, or no message.",
+    ),
+    (
+        "panicking::assert_failed",
+        "`assert_eq!` and `assert_ne!` are not supported yet. Write `assert!(a == b)` or \
+         `assert!(a != b)`.",
+    ),
+    (
+        "borrowed trees require exactly",
+        "user-defined enums are not supported yet (only the SDK's `Tree` shapes and \
+         `Option<T>`). Represent a choice with a `bool`, with `Option<T>`, or with a `u8` \
+         compared against named constants.",
+    ),
+    (
+        "#[repr(transparent)] structs with exactly one field",
+        "this type cannot cross into CLVM. `Vec`, `String`, other library types and tuple \
+         structs with several fields are not supported; use fixed arrays, tuples, or a struct \
+         with named fields.",
+    ),
+    (
+        "named struct fields require drop-free fixed values",
+        "a struct field may be an integer, `bool`, byte array, tuple, fixed array or newtype. \
+         Enums, references, `Option` and containers are not supported as fields yet; pass such \
+         values as separate arguments.",
+    ),
+    (
+        "usize is target-dependent",
+        "`usize` and `isize` are not supported. Use a fixed-width integer such as `u8` or \
+         `u64`; array positions must be literals such as `array[0]`.",
+    ),
+    (
+        "do not yet support Option methods",
+        "methods on `Option` (`map`, `unwrap_or`, `is_some`, `expect`, ...) are not supported \
+         yet. Use `match`, `if let` or `let ... else` on the value.",
+    ),
+    (
+        "array indices are unsupported",
+        "arrays can only be read at a literal position such as `array[0]` (not a variable or a \
+         named constant). To visit every element, write `let [a, b, c] = array;`.",
+    ),
+    (
+        "indexing supports by-value reads only",
+        "an array element cannot be assigned, borrowed or matched in place. Copy it out first \
+         (`let item = array[0];`), and build a new array instead of changing one element.",
+    ),
+    (
+        "ops::Try::branch",
+        "the `?` operator is not supported yet. Use `match` or `let ... else`.",
+    ),
+    (
+        "cmp::Ord::",
+        "`min`, `max` and `clamp` are not supported yet. Write `if a < b { a } else { b }`.",
+    ),
+    (
+        "to_be_bytes` is unsupported",
+        "there is no conversion from a runtime integer to bytes yet. If the bytes are hashed or \
+         signed, take them as a `[u8; N]` argument and decode the number from them instead.",
+    ),
+    (
+        "to_le_bytes` is unsupported",
+        "there is no conversion from a runtime integer to bytes yet. If the bytes are hashed or \
+         signed, take them as a `[u8; N]` argument and decode the number from them instead.",
+    ),
+    (
+        "external call `core::num::",
+        "integer methods are not supported yet. `+`, `-`, `*`, `/` and `%` already reject the \
+         spend on overflow, so `checked_*` is unnecessary; write saturating or wrapping logic \
+         with `if`.",
+    ),
+    (
+        "only ordinary explicit move closures",
+        "closures passed to library methods such as `Option::map` or `bool::then` are not \
+         supported. Use `match` or `if` instead.",
+    ),
+    (
+        "captured closure compiler slots",
+        "closures passed to library methods such as `Option::map` or `bool::then` are not \
+         supported. Use `match` or `if` instead.",
+    ),
+    (
+        "byte equality supports only",
+        "`==` works on integers, `bool` and byte arrays. For your own type, compare its fields \
+         or use `match` against named constants.",
+    ),
+    (
+        "constructing byte arrays requires constant byte elements",
+        "a byte array cannot be built from runtime values yet. Take the bytes as a `[u8; N]` \
+         argument, or use a constant array.",
+    ),
+    (
+        "(IntToInt)",
+        "only integer-to-integer `as` casts are supported. Convert a `bool` with \
+         `if flag { 1 } else { 0 }`.",
+    ),
+    (
+        "unsupported Rust type `&",
+        "references to your own values are not supported yet. Pass the value itself (`self` \
+         rather than `&self`) and derive `Copy, Clone` on the type.",
+    ),
+    (
+        "generic call",
+        "trait methods and generic functions are not supported yet. Write a concrete function, \
+         or an inherent method that takes `self` by value.",
+    ),
+    (
+        "is unsupported; use local pure helpers",
+        "functions from the standard library and other crates cannot be compiled to CLVM, apart \
+         from the `chialisp_oxide` SDK. Write the logic as a function in this crate.",
+    ),
+    (
+        "expression expansion limit exceeded",
+        "this expression is too large to inline. Move part of it into a helper function or \
+         split it across several `let` bindings.",
+    ),
+];
+
+/// Advice for one rejection, if the diagnostic is a known newcomer cliff.
+pub fn advice(diagnostic: &str) -> Option<&'static str> {
+    ADVICE
+        .iter()
+        .find(|(needle, _)| diagnostic.contains(needle))
+        .map(|(_, advice)| *advice)
+}
+
+/// Standard-library macro locations seen while lowering, with the author's
+/// call site for each. Display only; bounded so a large crate cannot grow it.
+static CALL_SITES: std::sync::Mutex<Vec<(String, String)>> = std::sync::Mutex::new(Vec::new());
+
+pub fn remember_call_site(library_location: &str, author_location: &str) {
+    if let Ok(mut sites) = CALL_SITES.lock()
+        && sites.len() < 4_096
+        && !sites.iter().any(|(library, _)| library == library_location)
+    {
+        sites.push((library_location.to_owned(), author_location.to_owned()));
+    }
+}
+
+/// Show the author's line first when the diagnostic starts inside a macro
+/// defined by the standard library.
+fn at_call_site(diagnostic: &str) -> String {
+    let Ok(sites) = CALL_SITES.lock() else {
+        return diagnostic.to_owned();
+    };
+    for (library, author) in sites.iter() {
+        if let Some(message) = diagnostic.strip_prefix(library.as_str()) {
+            return format!("{author}{message} (in a macro expanded from {library})");
+        }
+    }
+    diagnostic.to_owned()
+}
+
+/// The complete report line for a rejection.
+pub fn report(diagnostic: &str) -> String {
+    let diagnostic = &at_call_site(diagnostic);
+    let reference = "https://judeallred.github.io/chialisp-oxide/reference/supported-rust/";
+    match advice(diagnostic) {
+        Some(advice) => format!(
+            "error: chialisp-oxide: {diagnostic}\n  = help: {advice}\n  = note: the supported \
+             Rust subset is listed at {reference}"
+        ),
+        None => format!("error: chialisp-oxide: {diagnostic}"),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn recorded_trial_diagnostics_get_specific_advice() {
+        for (diagnostic, expected) in [
+            (
+                "generic call `std::iter::IntoIterator::into_iter` is unsupported",
+                "`for` loops",
+            ),
+            (
+                "generic call `core::slice::<impl [T]>::iter` is unsupported",
+                "slice and array methods",
+            ),
+            (
+                "loops are unsupported; the puzzle control flow must be acyclic",
+                "recursion is supported",
+            ),
+            (
+                "external call `std::fmt::Arguments::<'a>::from_str` is unsupported; use local pure helpers",
+                "plain string literal",
+            ),
+            (
+                "generic call `core::fmt::rt::Argument::<'_>::new_display` is unsupported",
+                "placeholders",
+            ),
+            (
+                "generic call `core::panicking::assert_failed` is unsupported",
+                "assert!(a == b)",
+            ),
+            (
+                "borrowed trees require exactly Atom(&[u8]) and Pair(&Self, &Self); owned",
+                "enums are not supported",
+            ),
+            (
+                "only local or chialisp_oxide #[repr(transparent)] structs with exactly one field are supported",
+                "`Vec`",
+            ),
+            ("usize is target-dependent and unsupported", "fixed-width"),
+            (
+                "optional lists do not yet support Option methods; use output",
+                "`match`",
+            ),
+            (
+                "dynamic or out-of-bounds array indices are unsupported",
+                "let [a, b, c] = array;",
+            ),
+            (
+                "generic call `std::ops::Try::branch` is unsupported",
+                "`?` operator",
+            ),
+            (
+                "generic call `std::cmp::Ord::min` is unsupported",
+                "if a < b",
+            ),
+            (
+                "external call `core::num::<impl u64>::to_be_bytes` is unsupported; use local pure helpers",
+                "[u8; N]",
+            ),
+            (
+                "external call `core::num::<impl u64>::saturating_sub` is unsupported; use local pure helpers",
+                "with `if`",
+            ),
+            (
+                "unsupported MIR value: move _7 as u8 (IntToInt)",
+                "if flag { 1 } else { 0 }",
+            ),
+            (
+                "unsupported Rust type `&vesting::Schedule`; use bool",
+                "`self`",
+            ),
+            (
+                "generic call `probe::Fee::fee` is unsupported",
+                "inherent method",
+            ),
+        ] {
+            let advice = advice(diagnostic).unwrap_or_else(|| panic!("no advice: {diagnostic}"));
+            assert!(advice.contains(expected), "{diagnostic}: {advice}");
+            assert!(
+                report(diagnostic).starts_with(&format!("error: chialisp-oxide: {diagnostic}\n"))
+            );
+        }
+        assert!(advice("MIR reads an uninitialized local").is_none());
+        assert_eq!(
+            report("something else"),
+            "error: chialisp-oxide: something else"
+        );
+    }
+}

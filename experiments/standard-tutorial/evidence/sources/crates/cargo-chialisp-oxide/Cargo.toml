@@ -3,6 +3,7 @@ name = "cargo-chialisp-oxide"
 version = "0.1.0"
 edition = "2024"
 publish = false
+build = "build.rs"
 
 [dependencies]
 anyhow = "1"
@@ -10,6 +11,11 @@ hex = "0.4"
 chialisp-oxide-package = { path = "../chialisp-oxide-package" }
 chialisp-oxide-ir = { path = "../chialisp-oxide-ir" }
 chialisp-oxide-backend-experiment = { path = "../../experiments/backend" }
+# `spend` validates a real spend bundle in chia-wallet-sdk's simulator.
+chialisp-oxide-simulator = { path = "../chialisp-oxide-simulator" }
+chia-bls = "=0.36.1"
+chia-protocol = "=0.36.1"
+chia-sdk-test = { version = "=0.36.0", default-features = false }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 sha2 = "0.10"

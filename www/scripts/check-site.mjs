@@ -1303,7 +1303,7 @@ assert(published.scope.not_internet_exhaustive, 'Source discovery must retain it
 // The status leads the page twice: the site-wide banner precedes the hero
 // heading, and the hero's own first sentence repeats it.
 const heroIndex = homepage.search(/<h1\b/);
-const bannerIndex = homepage.indexOf('class="prototype-banner"');
+const bannerIndex = homepage.indexOf('class="prototype-banner');
 assert(bannerIndex >= 0 && bannerIndex < heroIndex, 'Homepage prototype banner must precede the hero heading');
 const heroText = homepage.slice(heroIndex, heroIndex + 4000).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ');
 assert.match(heroText.slice(0, 400), /WIP prototype — not ready for use/i, 'Homepage hero must state the prototype status');

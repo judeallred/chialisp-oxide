@@ -1,6 +1,9 @@
 //! Cargo orchestrates Rust compilation; chialisp-oxide-driver extracts annotated exports.
+mod exec;
 mod options;
 mod registry;
+mod scaffold;
+mod shape;
 mod source_receipt;
 
 use anyhow::{Context, Result, ensure};
@@ -124,6 +127,53 @@ fn reject_existing_wrappers() -> Result<()> {
     Ok(())
 }
 
+/// Run Cargo, forwarding its diagnostics but not the kilobyte-long
+/// "process didn't exit successfully: `driver rustc --crate-name ...`" line
+/// Cargo adds after a wrapper failure. The driver's own error precedes it and
+/// is the useful part; nothing else is removed or reordered.
+fn run_without_wrapper_dump(mut command: Command) -> Result<std::process::ExitStatus> {
+    use std::io::{BufRead, IsTerminal, Write};
+    if std::io::stderr().is_terminal() && std::env::var_os("CARGO_TERM_COLOR").is_none() {
+        command.env("CARGO_TERM_COLOR", "always");
+    }
+    let mut child = command.stderr(std::process::Stdio::piped()).spawn()?;
+    let mut reader = std::io::BufReader::new(child.stderr.take().context("Cargo stderr")?);
+    let mut stderr = std::io::stderr().lock();
+    // A "Caused by:" heading is held until the line after it is known.
+    let mut held: Option<Vec<u8>> = None;
+    let mut line = Vec::new();
+    loop {
+        line.clear();
+        if reader.read_until(b'\n', &mut line)? == 0 {
+            break;
+        }
+        let text = String::from_utf8_lossy(&line);
+        if is_wrapper_dump(&text) {
+            held = None;
+            continue;
+        }
+        if let Some(heading) = held.take() {
+            stderr.write_all(&heading)?;
+        }
+        if text.trim() == "Caused by:" {
+            held = Some(line.clone());
+        } else {
+            stderr.write_all(&line)?;
+        }
+    }
+    if let Some(heading) = held {
+        stderr.write_all(&heading)?;
+    }
+    Ok(child.wait()?)
+}
+
+fn is_wrapper_dump(line: &str) -> bool {
+    line.trim_start()
+        .starts_with("process didn't exit successfully:")
+        && line.contains("chialisp-oxide-driver")
+        && line.contains("--crate-name")
+}
+
 fn select<'a>(metadata: &'a Metadata, options: &options::Options) -> Result<&'a Package> {
     if let Some(name) = &options.package {
         let packages: Vec<_> = metadata
@@ -162,18 +212,34 @@ fn main() -> Result<()> {
     if let Some(result) = registry::dispatch(&args) {
         return result;
     }
-    let args = args
+    let mut args = args
         .into_iter()
         .map(|arg| {
-            arg.into_string().map_err(|_| {
-                anyhow::anyhow!("build/check arguments must be UTF-8 in this prototype")
-            })
+            arg.into_string()
+                .map_err(|_| anyhow::anyhow!("arguments must be UTF-8 in this prototype"))
         })
         .collect::<Result<Vec<_>>>()?;
+    if args.first().is_some_and(|arg| arg == "chialisp-oxide") {
+        args.remove(0);
+    }
+    match args.first().map(String::as_str) {
+        Some("new") => return scaffold::main(&args[1..]),
+        Some("run") => return exec::run(&args[1..]),
+        Some("spend") => return exec::spend(&args[1..]),
+        Some("test-key") => return exec::test_key(&args[1..]),
+        _ => {}
+    }
     let Some(options) = options::Options::parse(args)? else {
         usage();
         return Ok(());
     };
+    build(options, false)?;
+    Ok(())
+}
+
+/// Check or build the selected library. A successful build returns the path of
+/// its newly published immutable bundle manifest.
+fn build(options: options::Options, quiet: bool) -> Result<Option<PathBuf>> {
     reject_existing_wrappers()?;
     let driver = std::env::var_os("CHIALISP_OXIDE_DRIVER")
         .map(PathBuf::from)
@@ -274,6 +340,7 @@ fn main() -> Result<()> {
             .arg("--manifest-path")
             .arg(&package.manifest_path)
             .args(&options.clean)
+            .args(quiet.then_some("--quiet"))
             .env("RUSTC", &rustc)
             .status()?
             .success(),
@@ -296,13 +363,13 @@ fn main() -> Result<()> {
     if let Some(capture) = &capture {
         capture.configure(&mut command);
     }
-    let status = command
+    command
         .env("RUSTC_WRAPPER", &driver)
         .env("RUSTC", &rustc)
         .env("CHIALISP_OXIDE_CARGO_MODE", "1")
         .env("CHIALISP_OXIDE_PRIMARY_PACKAGES", crate_name)
-        .env("CHIALISP_OXIDE_OUTPUT_DIR", &work)
-        .status()?;
+        .env("CHIALISP_OXIDE_OUTPUT_DIR", &work);
+    let status = run_without_wrapper_dump(command)?;
     ensure!(
         status.success(),
         "Rust/CLVM checking failed; no new artifacts published"
@@ -343,6 +410,9 @@ fn main() -> Result<()> {
         );
         let program: Program = serde_json::from_slice(&raw_ir)?;
         program.validate()?;
+        if let Some(warning) = shape::stray_condition_type_warning(&program) {
+            eprintln!("{warning}");
+        }
         let bytes = chialisp_oxide_ir::compile(&program, options.optimize)
             .with_context(|| format!("compile {} to CLVM", program.name))?;
         let compiled = artifact("rust_mir", options.optimize, &bytes)?;
@@ -405,6 +475,7 @@ fn main() -> Result<()> {
             package.name
         );
         std::fs::remove_dir_all(work)?;
+        Ok(None)
     } else {
         let files = source_receipt::publication_files(&exports, receipt.as_ref())?;
         source_receipt::check_publication_files(&work, &files)?;
@@ -435,18 +506,25 @@ fn main() -> Result<()> {
         )?;
         std::fs::rename(pointer, output.join("latest.json"))?;
         std::fs::remove_dir_all(work)?;
-        println!(
-            "Built {} CLVM entry functions (WIP prototype).\nManifest: {}",
-            entries.len(),
-            bundle.join("manifest.json").display()
-        );
+        if !quiet {
+            println!(
+                "Built {} CLVM entry functions (WIP prototype).\nManifest: {}",
+                entries.len(),
+                bundle.join("manifest.json").display()
+            );
+        }
+        Ok(Some(bundle.join("manifest.json")))
     }
-    Ok(())
 }
 
 fn usage() {
     println!(
         "WIP prototype — not ready for use. No crates are published.\n\
+        cargo chialisp-oxide new PATH                      create a puzzle package\n\
+        cargo chialisp-oxide run [EXPORT --solution '(...)']  build, then execute an export in the CLVM\n\
+        cargo chialisp-oxide spend EXPORT --solution '(...)'  build, then spend a simulator coin locked by it\n\
+        cargo chialisp-oxide test-key NAME                 print a public throwaway BLS test key\n\
+        Each of those commands explains its options with --help.\n\n\
         cargo chialisp-oxide build|check [--lib] [-p NAME] [--manifest-path PATH]\n\
         \x20   [--features FEATURES] [--all-features] [--no-default-features]\n\
         \x20   [--locked|--offline|--frozen] [--release|--profile NAME] [-j N] [-v|-q]\n\

@@ -287,10 +287,9 @@ fn native_valid_closure_extensions_stay_outside_zero_environment_profile() {
             "borrowed closure intermediate",
             "#[chialisp_oxide::puzzle] pub fn puzzle(x:u64)->u64{let closure=|n:u64|n+1;let f=&closure;f(x)}",
         ),
-        (
-            "same-name custom call metadata",
-            "struct Closure{value:u64} impl Closure{fn call(&self,n:u64)->u64{self.value+n}} #[chialisp_oxide::puzzle] pub fn puzzle(x:u64)->u64{let f:fn(u64)->u64=|n|{let c=Closure{value:2};c.call(n)};f(x)}",
-        ),
+        // "same-name custom call metadata" (an ordinary `&self` method named
+        // `call` inside a coerced closure) is now admitted and executed in
+        // tests/shared_values.rs: it must run its real body, not Fn dispatch.
     ];
     for (label, source) in sources {
         let fixture = fixture(source);
