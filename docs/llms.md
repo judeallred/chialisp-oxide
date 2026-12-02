@@ -13,14 +13,14 @@ and an alternate Markdown link in each page's head.
 ## Start from an ordinary Cargo library
 
 The facade package is `chialisp-oxide`; import it as `chialisp_oxide`. All project
-crates are unpublished. Install the two tools from the repository with the
+crates are unpublished. Install the tools from the repository with the
 pinned nightly (currently `nightly-2026-07-14`, with matching `rustc-dev` and
 `llvm-tools-preview`); do not invent a crates.io release.
 
 ```sh
 rustup toolchain install nightly-2026-07-14 --component rustc-dev --component llvm-tools-preview
 cargo +nightly-2026-07-14 install --locked --git https://github.com/judeallred/chialisp-oxide \
-    cargo-chialisp-oxide chialisp-oxide-driver
+    cargo-chialisp-oxide chialisp-oxide-driver chialisp-oxide-tools
 
 cargo chialisp-oxide new my-puzzle && cd my-puzzle   # an ordinary Cargo library
 cargo test                                           # native Rust tests
@@ -32,7 +32,8 @@ cargo chialisp-oxide build                           # write the artifact bundle
 ```
 
 `new` pins the SDK to the commit the tools were built from. In a checkout,
-build the tools with `cargo build --locked -p cargo-chialisp-oxide -p chialisp-oxide-driver`,
+build the tools with `cargo build --locked -p cargo-chialisp-oxide -p chialisp-oxide-driver`
+and `cargo build --locked --manifest-path tools/chialisp-oxide-tools/Cargo.toml --target-dir target`,
 put `target/debug` on `PATH`, and `new` uses that checkout's path. Ordinary
 `cargo check` only proves native Rust compiles. `run` and `spend` rebuild first
 and explain a rejection: a solution of the wrong shape is distinguished from

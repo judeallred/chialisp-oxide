@@ -27,14 +27,21 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git
             target
+            tools/chialisp-oxide-tools/target
           key: ${{ runner.os }}-rust-quick-${{ hashFiles('rust-toolchain.toml') }}-${{ hashFiles('Cargo.lock') }}
           restore-keys: ${{ runner.os }}-rust-quick-${{ hashFiles('rust-toolchain.toml') }}-
       - run: cargo fmt --all --check
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
-      - name: Test the Cargo subcommand, including a scaffolded package
+      - name: Test the Cargo subcommand
         run: |
           cargo build --locked -p cargo-chialisp-oxide -p chialisp-oxide-driver
-          cargo test --locked -p cargo-chialisp-oxide --bins --test first_run
+          cargo test --locked -p cargo-chialisp-oxide --bins
+      - name: Lint and test the first-run tools (outside the compiler workspace)
+        working-directory: tools/chialisp-oxide-tools
+        run: |
+          cargo fmt --check
+          cargo clippy --all-targets --locked -- -D warnings
+          cargo test --locked
   first-run:
     # Exactly what the README tells a newcomer to type, outside any checkout.
     strategy:
@@ -57,7 +64,7 @@ jobs:
           cd "$RUNNER_TEMP"
           rustup toolchain install "$channel" --profile minimal --component rustc-dev --component llvm-tools-preview
           cargo "+$channel" install --locked --git "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" --rev "$REVISION" \
-            cargo-chialisp-oxide chialisp-oxide-driver
+            cargo-chialisp-oxide chialisp-oxide-driver chialisp-oxide-tools
       - name: Create, test, run and spend a new puzzle package
         working-directory: ${{ runner.temp }}
         run: |

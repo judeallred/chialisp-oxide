@@ -40,7 +40,7 @@ tools install from this repository and pin a dated nightly compiler.
 ```sh
 rustup toolchain install nightly-2026-07-14 --component rustc-dev --component llvm-tools-preview
 cargo +nightly-2026-07-14 install --locked --git https://github.com/judeallred/chialisp-oxide \
-    cargo-chialisp-oxide chialisp-oxide-driver
+    cargo-chialisp-oxide chialisp-oxide-driver chialisp-oxide-tools
 
 cargo chialisp-oxide new my-puzzle && cd my-puzzle
 cargo test                                          # native Rust tests
@@ -56,8 +56,13 @@ network. The [quickstart](https://judeallred.github.io/chialisp-oxide/start/quic
 continues from here, and the [coin model](https://judeallred.github.io/chialisp-oxide/start/coin-model/)
 page explains puzzles, solutions and conditions if Chia is new to you.
 
-Working from a clone instead: `cargo build --locked -p cargo-chialisp-oxide -p chialisp-oxide-driver`
-and put `target/debug` on your `PATH`.
+Working from a clone instead:
+
+```sh
+cargo build --locked -p cargo-chialisp-oxide -p chialisp-oxide-driver
+cargo build --locked --manifest-path tools/chialisp-oxide-tools/Cargo.toml --target-dir target
+export PATH="$PWD/target/debug:$PATH"
+```
 
 ## Why Rust
 

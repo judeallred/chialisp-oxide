@@ -15,8 +15,6 @@ use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use std::path::{Path, PathBuf};
 
-use crate::options::Options;
-
 const RUN_USAGE: &str = "\
 WIP prototype — not ready for use.
 
@@ -241,10 +239,48 @@ fn select<'a>(exports: &'a [Export], wanted: &str) -> Result<&'a Export> {
     }
 }
 
+/// The real launcher: the one that forwarded to this tool, or the sibling
+/// installed beside it.
+fn launcher() -> Result<PathBuf> {
+    if let Some(path) = std::env::var_os("CHIALISP_OXIDE_LAUNCHER") {
+        return Ok(PathBuf::from(path));
+    }
+    let sibling = std::env::current_exe()?.with_file_name("cargo-chialisp-oxide");
+    ensure!(
+        sibling.is_file(),
+        "cargo-chialisp-oxide is not installed beside chialisp-oxide-tools; install both, or \
+         set CHIALISP_OXIDE_LAUNCHER"
+    );
+    Ok(sibling)
+}
+
+/// Build with the real launcher into a private directory and read back exactly
+/// that bundle, so a stale artifact can never be executed.
 fn built(request: &Request) -> Result<Vec<Export>> {
-    let options = Options::parse(request.build.clone())?.context("build options")?;
-    let manifest = crate::build(options, true)?.context("build publishes a bundle")?;
-    exports(&manifest)
+    let output = std::env::temp_dir().join(format!(
+        "chialisp-oxide-run-{}-{}",
+        std::process::id(),
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)?
+            .as_nanos()
+    ));
+    let status = std::process::Command::new(launcher()?)
+        .arg("chialisp-oxide")
+        .args(&request.build)
+        .arg("--output-dir")
+        .arg(&output)
+        // The launcher's "Built N entry functions" line is not this command's result.
+        .stdout(std::process::Stdio::null())
+        .status()
+        .context("run cargo-chialisp-oxide build")?;
+    let result = (|| {
+        ensure!(status.success(), "the build failed; nothing was executed");
+        let pointer: Value = serde_json::from_slice(&std::fs::read(output.join("latest.json"))?)?;
+        let manifest = pointer["manifest"].as_str().context("bundle pointer")?;
+        exports(&output.join(manifest))
+    })();
+    let _ = std::fs::remove_dir_all(&output);
+    result
 }
 
 fn list(exports: &[Export], json: bool) {
@@ -587,20 +623,17 @@ mod tests {
                 "--quiet"
             ]
         );
-        // The forwarded list must be accepted by the real build parser.
-        assert!(Options::parse(request.build).unwrap().is_some());
     }
 
     #[test]
     fn commands_reject_each_others_options_and_stale_outputs() {
-        assert!(
-            Options::parse(
-                parse(&strings(&["pay", "--amount", "5"]), false)
-                    .unwrap()
-                    .unwrap()
-                    .build
-            )
-            .is_err()
+        // `run` forwards an option it does not own; the launcher rejects it.
+        assert_eq!(
+            parse(&strings(&["pay", "--amount", "5"]), false)
+                .unwrap()
+                .unwrap()
+                .build,
+            ["build", "--amount", "5", "--quiet"]
         );
         assert!(parse(&strings(&["pay", "--output-dir", "x"]), true).is_err());
         assert!(parse(&strings(&["pay", "--secret-key", "abcd"]), true).is_err());

@@ -13,11 +13,15 @@ impl Drop for Scratch {
 }
 
 fn launcher(directory: &Path, target: &Path, args: &[&str]) -> Output {
-    let executable = Path::new(env!("CARGO_BIN_EXE_cargo-chialisp-oxide"));
-    let driver = executable.with_file_name("chialisp-oxide-driver");
+    // Go through the real compiler-side launcher, exactly as `cargo
+    // chialisp-oxide <command>` does, so its forwarding rule is tested too.
+    let tools = Path::new(env!("CARGO_BIN_EXE_chialisp-oxide-tools"));
+    let workspace = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../target/debug");
+    let executable = workspace.join("cargo-chialisp-oxide");
+    let driver = workspace.join("chialisp-oxide-driver");
     assert!(
-        driver.is_file(),
-        "run cargo build --workspace before this integration test"
+        executable.is_file() && driver.is_file(),
+        "build cargo-chialisp-oxide and chialisp-oxide-driver in the workspace first"
     );
     Command::new(executable)
         .arg("chialisp-oxide")
@@ -25,6 +29,7 @@ fn launcher(directory: &Path, target: &Path, args: &[&str]) -> Output {
         .current_dir(directory)
         .env("CARGO_TARGET_DIR", target)
         .env("CHIALISP_OXIDE_DRIVER", driver)
+        .env("CHIALISP_OXIDE_TOOLS", tools)
         .env_remove("RUSTC_WRAPPER")
         .env_remove("RUSTC_WORKSPACE_WRAPPER")
         .env_remove("CARGO_BUILD_RUSTC_WRAPPER")

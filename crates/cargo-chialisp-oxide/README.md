@@ -8,13 +8,17 @@ Install without a checkout, using the pinned nightly:
 ```sh
 rustup toolchain install nightly-2026-07-14 --component rustc-dev --component llvm-tools-preview
 cargo +nightly-2026-07-14 install --locked --git https://github.com/judeallred/chialisp-oxide \
-    cargo-chialisp-oxide chialisp-oxide-driver
+    cargo-chialisp-oxide chialisp-oxide-driver chialisp-oxide-tools
 cargo chialisp-oxide new my-puzzle && cd my-puzzle
 cargo chialisp-oxide run pay --solution '(101)'     # execute the compiled CLVM
 cargo chialisp-oxide spend pay --solution '(101)'   # spend a simulator coin
 ```
 
-`new`, `run`, `spend` and `test-key` each document their options with `--help`.
+`new`, `run`, `spend` and `test-key` are provided by the separately built
+`chialisp-oxide-tools` package (`tools/chialisp-oxide-tools`, outside the compiler
+workspace so that changing them never touches retained evidence). The launcher
+forwards any other subcommand to that executable when it is installed beside
+it. Each documents its options with `--help`.
 
 From this checkout:
 

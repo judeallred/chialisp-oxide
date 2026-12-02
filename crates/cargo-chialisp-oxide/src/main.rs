@@ -1,9 +1,7 @@
 //! Cargo orchestrates Rust compilation; chialisp-oxide-driver extracts annotated exports.
-mod exec;
+mod lint;
 mod options;
 mod registry;
-mod scaffold;
-mod shape;
 mod source_receipt;
 
 use anyhow::{Context, Result, ensure};
@@ -222,24 +220,53 @@ fn main() -> Result<()> {
     if args.first().is_some_and(|arg| arg == "chialisp-oxide") {
         args.remove(0);
     }
-    match args.first().map(String::as_str) {
-        Some("new") => return scaffold::main(&args[1..]),
-        Some("run") => return exec::run(&args[1..]),
-        Some("spend") => return exec::spend(&args[1..]),
-        Some("test-key") => return exec::test_key(&args[1..]),
-        _ => {}
+    // Everything except build, check and registry belongs to the separately
+    // installed first-run tools. Forward by one fixed rule, so adding or
+    // changing such a command never edits this compiler-side launcher.
+    if let Some(command) = args.first().map(String::as_str)
+        && !matches!(command, "build" | "check" | "--help" | "-h" | "help")
+        && !command.starts_with('-')
+    {
+        return forward_to_tools(&args);
     }
     let Some(options) = options::Options::parse(args)? else {
         usage();
         return Ok(());
     };
-    build(options, false)?;
+    build(options)?;
     Ok(())
+}
+
+/// Run `chialisp-oxide-tools` (installed beside this launcher, or named by
+/// `CHIALISP_OXIDE_TOOLS`) with the same arguments and its exit status.
+fn forward_to_tools(args: &[String]) -> Result<()> {
+    let tools = match std::env::var_os("CHIALISP_OXIDE_TOOLS") {
+        Some(path) => PathBuf::from(path),
+        None => std::env::current_exe()?.with_file_name("chialisp-oxide-tools"),
+    };
+    ensure!(
+        tools.is_file(),
+        "`cargo chialisp-oxide {}` needs chialisp-oxide-tools installed beside \
+         cargo-chialisp-oxide (it provides new, run, spend and test-key); build or install \
+         that package, or set CHIALISP_OXIDE_TOOLS",
+        args[0]
+    );
+    let status = Command::new(&tools)
+        .args(args)
+        .env("CHIALISP_OXIDE_LAUNCHER", std::env::current_exe()?)
+        .status()
+        .with_context(|| format!("run {}", tools.display()))?;
+    std::process::exit(status.code().unwrap_or(1));
 }
 
 /// Check or build the selected library. A successful build returns the path of
 /// its newly published immutable bundle manifest.
-fn build(options: options::Options, quiet: bool) -> Result<Option<PathBuf>> {
+fn build(options: options::Options) -> Result<Option<PathBuf>> {
+    // Cargo's own quiet flag also quiets this launcher's cleanup step.
+    let quiet = options
+        .cargo
+        .iter()
+        .any(|option| matches!(option.as_str(), "-q" | "--quiet"));
     reject_existing_wrappers()?;
     let driver = std::env::var_os("CHIALISP_OXIDE_DRIVER")
         .map(PathBuf::from)
@@ -410,7 +437,7 @@ fn build(options: options::Options, quiet: bool) -> Result<Option<PathBuf>> {
         );
         let program: Program = serde_json::from_slice(&raw_ir)?;
         program.validate()?;
-        if let Some(warning) = shape::stray_condition_type_warning(&program) {
+        if let Some(warning) = lint::stray_condition_type_warning(&program) {
             eprintln!("{warning}");
         }
         let bytes = chialisp_oxide_ir::compile(&program, options.optimize)
@@ -506,13 +533,11 @@ fn build(options: options::Options, quiet: bool) -> Result<Option<PathBuf>> {
         )?;
         std::fs::rename(pointer, output.join("latest.json"))?;
         std::fs::remove_dir_all(work)?;
-        if !quiet {
-            println!(
-                "Built {} CLVM entry functions (WIP prototype).\nManifest: {}",
-                entries.len(),
-                bundle.join("manifest.json").display()
-            );
-        }
+        println!(
+            "Built {} CLVM entry functions (WIP prototype).\nManifest: {}",
+            entries.len(),
+            bundle.join("manifest.json").display()
+        );
         Ok(Some(bundle.join("manifest.json")))
     }
 }
@@ -520,11 +545,8 @@ fn build(options: options::Options, quiet: bool) -> Result<Option<PathBuf>> {
 fn usage() {
     println!(
         "WIP prototype — not ready for use. No crates are published.\n\
-        cargo chialisp-oxide new PATH                      create a puzzle package\n\
-        cargo chialisp-oxide run [EXPORT --solution '(...)']  build, then execute an export in the CLVM\n\
-        cargo chialisp-oxide spend EXPORT --solution '(...)'  build, then spend a simulator coin locked by it\n\
-        cargo chialisp-oxide test-key NAME                 print a public throwaway BLS test key\n\
-        Each of those commands explains its options with --help.\n\n\
+        cargo chialisp-oxide new|run|spend|test-key ...   first-run commands from the\n\
+        \x20   separately installed chialisp-oxide-tools; each explains itself with --help.\n\n\
         cargo chialisp-oxide build|check [--lib] [-p NAME] [--manifest-path PATH]\n\
         \x20   [--features FEATURES] [--all-features] [--no-default-features]\n\
         \x20   [--locked|--offline|--frozen] [--release|--profile NAME] [-j N] [-v|-q]\n\

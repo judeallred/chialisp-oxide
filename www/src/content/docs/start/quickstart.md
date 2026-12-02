@@ -5,7 +5,7 @@ description: Use an ordinary Cargo package, the unpublished SDK, native tests, a
 
 **WIP prototype. Not ready for use. Do not use for real funds or production puzzles.**
 
-You will install two tools, create a small Cargo library with one puzzle, run
+You will install the tools, create a small Cargo library with one puzzle, run
 its native tests, execute the compiled CLVM, and spend a coin locked by it in a
 local simulator. Nothing here touches a network or needs a wallet. If puzzle
 hashes, solutions and conditions are unfamiliar, read the
@@ -20,19 +20,21 @@ pinned nightly compiler, `nightly-2026-07-14`.
 ```sh
 rustup toolchain install nightly-2026-07-14 --component rustc-dev --component llvm-tools-preview
 cargo +nightly-2026-07-14 install --locked --git https://github.com/judeallred/chialisp-oxide \
-    cargo-chialisp-oxide chialisp-oxide-driver
+    cargo-chialisp-oxide chialisp-oxide-driver chialisp-oxide-tools
 ```
 
-This builds `cargo-chialisp-oxide`, the Cargo subcommand, and
+This builds `cargo-chialisp-oxide`, the Cargo subcommand;
 `chialisp-oxide-driver`, which reads your library through that compiler's own
-interfaces. Expect a few minutes. The driver only works with the pinned
+interfaces; and `chialisp-oxide-tools`, which provides `new`, `run`, `spend` and
+`test-key`. Expect a few minutes. The driver only works with the pinned
 nightly; your puzzle code needs no unstable features.
 
 Working from a clone of [the repository](https://github.com/judeallred/chialisp-oxide)
-instead? Build the same two packages and put them on your `PATH`:
+instead? Build the same three packages and put them on your `PATH`:
 
 ```sh
 cargo build --locked -p cargo-chialisp-oxide -p chialisp-oxide-driver
+cargo build --locked --manifest-path tools/chialisp-oxide-tools/Cargo.toml --target-dir target
 export PATH="$PWD/target/debug:$PATH"
 ```
 

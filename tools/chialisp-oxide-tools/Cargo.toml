@@ -1,0 +1,29 @@
+[package]
+name = "chialisp-oxide-tools"
+version = "0.1.0"
+edition = "2024"
+publish = false
+build = "build.rs"
+
+# Deliberately outside the compiler workspace. Retained evidence pins every
+# workspace member's sources and the root Cargo.lock; the first-run commands
+# (`new`, `run`, `spend`, `test-key`) cannot affect how the corpus is
+# extracted, compiled or executed, so they live here and change freely.
+[workspace]
+
+[dependencies]
+anyhow = "1"
+hex = "0.4"
+serde_json = "1"
+sha2 = "0.10"
+chialisp-oxide-ir = { path = "../../crates/chialisp-oxide-ir" }
+chialisp-oxide-backend-experiment = { path = "../../experiments/backend" }
+# `spend` validates a real spend bundle in chia-wallet-sdk's simulator.
+chialisp-oxide-simulator = { path = "../../crates/chialisp-oxide-simulator" }
+chia-bls = "=0.36.1"
+chia-protocol = "=0.36.1"
+chia-sdk-test = { version = "=0.36.0", default-features = false }
+
+# The compiler workspace vendors a patched Rue optimizer.
+[patch."https://github.com/xch-dev/rue"]
+rue-lir = { path = "../../vendor/rue-lir" }

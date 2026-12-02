@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 
 pub const REPOSITORY: &str = "https://github.com/judeallred/chialisp-oxide";
 const SOURCE_REVISION: &str = env!("CHIALISP_OXIDE_SOURCE_REVISION");
-const SOURCE_SDK: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../chialisp-oxide");
+const SOURCE_SDK: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../crates/chialisp-oxide");
 
 const USAGE: &str = "\
 WIP prototype — not ready for use. Never fund a puzzle built with it.
