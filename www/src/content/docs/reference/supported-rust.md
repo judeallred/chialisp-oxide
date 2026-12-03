@@ -23,10 +23,10 @@ statements are still reported one at a time.
 | `option.map(..)`, `.expect(..)`, `.unwrap_or_else(..)`, `?` | not yet | `is_some`, `is_none`, `unwrap_or` and `unwrap` work. For the rest use `match`, `if let`, `let ... else`, `matches!`. |
 | `a.checked_add(b)`, `a.wrapping_add(b)`, `a.pow(n)`, `a.clamp(x, y)`, signed `saturating_*` | not yet | `a.min(b)`, `a.max(b)` and unsigned `saturating_sub`, `saturating_add` and `abs_diff` work. Plain `+ - * / %` already reject the spend on overflow; write other logic with `if`. |
 | `amount.to_be_bytes()`, `[x as u8, ..]` from runtime values | not yet | There is no integer-to-bytes conversion. If the bytes are hashed or signed, take them as a `[u8; N]` argument and decode the number from them with shifts. |
-| `array[i]` with a variable or constant `i`; `array[0] = x` | not yet | A literal position (`array[0]`), `let [a, b] = array;`, and building a new array. |
+| `array[0] = x`, `for x in array`, `array.len()`, `array.iter()` | not yet | Reading `array[i]` works with a literal or a `usize` variable (`let mut i = 0; while i < 3 { .. array[i] .. }`, `for i in 0..3`, `array[n as usize]`). To change an element build a new array. |
 | Default trait methods; generic functions | not yet | A trait method works when implemented directly for a concrete type in your crate (including `==` and `!=` from `PartialEq`); otherwise write a concrete function. |
 | Closures passed to `Option::map`, `bool::then` and similar | not yet | `match` or `if`. |
-| `usize`, `isize`, `bool as u8`, `u128::from(x)`, `enum as u8` | no | `u8`–`u128`/`i8`–`i128`, `if flag { 1 } else { 0 }`, `x as u128`, `match`. |
+| `usize` in a puzzle's parameters or result; `isize`, `bool as u8`, `u128::from(x)`, `enum as u8` | no | `u8`–`u128`/`i8`–`i128` (`usize` is fine as a local, such as a loop counter or `n as usize`), `if flag { 1 } else { 0 }`, `x as u128`, `match`. |
 | `&mut T`, `static` items, tuple structs with several fields | no | Values and reassignment of whole locals, `const` items, structs with named fields. |
 | `assert!(ok, "price is {price}")` | not yet | A literal message without placeholders (`assert!(ok, "price too low")`) or no message. |
 
@@ -183,9 +183,10 @@ authenticate installed bytes. See
   The SDK's small transparent values support implicit `Copy` reuse. Explicit
   `.clone()` calls remain unsupported because their borrowed receiver and trait
   dispatch are outside the accepted subset.
-- Fixed-array construction, repeats and literal-index reads such as `values[0]`.
+- Fixed-array construction, repeats, and reads such as `values[0]` or
+  `values[i]` with a `usize` local.
   Byte arrays keep their exact atom ABI; other arrays use index-order proper
-  lists. See [fixed arrays and literal indexing](#fixed-arrays-and-literal-indexing).
+  lists. See [fixed arrays and indexing](#fixed-arrays-and-indexing).
 - Empty-slice patterns on supported atom slices, such as `Tree::Atom([])` or
   `OwnedTree::Atom([])`.
   Nil matches; nonempty zero bytes do not. The frontend validates the complete
@@ -300,7 +301,7 @@ compare native values and exact independently compiled Chialisp output in both
 Rust optimization modes. These bounded regressions add no new IR format, nominal
 wire identity or compiler-preservation proof.
 
-## Fixed arrays and literal indexing
+## Fixed arrays and indexing
 
 Use ordinary Rust arrays for a fixed number of values:
 
@@ -325,9 +326,34 @@ reads; this adds no general pointer/reference admission.
 
 The frontend accepts in-bounds literal indices through an exact typed-MIR
 bounds-check plan. It checks original fixed-value element types and every use
-of the compiler's `usize` scratch locals. Dynamic indices, local-variable index
-forwarding, indexed assignment, dynamic slices and element references remain
-unsupported. The new indexing profile excludes `Option`, `Cons`, trees, drop
+of the compiler's `usize` scratch locals.
+
+A position held in a `usize` local is selected at run time:
+
+```rust
+#[chialisp_oxide::puzzle]
+pub fn total(values: [u64; 4]) -> u64 {
+    let mut sum = 0;
+    for i in 0..4 {
+        sum += values[i];
+    }
+    sum
+}
+
+#[chialisp_oxide::puzzle]
+pub fn pick(values: [u16; 3], position: u8) -> u16 {
+    values[position as usize]
+}
+```
+
+`usize` is a 64-bit unsigned local on the pinned hosts, with the same checked
+arithmetic as `u64`. It may not appear in an exported parameter or result, so
+its width never becomes part of a puzzle's ABI. Rust's own bounds check is
+compiled: a position past the end rejects the spend, as native Rust panics. The
+selection compares the position with each element's index in turn, so its cost
+grows with the array length. Indexed assignment, dynamic slices, element
+references, `len()` and iterating an array directly remain unsupported. The
+indexing profile excludes `Option`, `Cons`, trees, drop
 values and arbitrary containers; their existing construction capabilities are
 separate. Fixed scalars, unit, tuples, nested arrays, supported transparent
 wrappers and local records fit the read profile.
@@ -510,9 +536,8 @@ allocation beyond the restricted owned-tree Box route, structs outside the
 closed local-record/transparent-wrapper profiles and enums that carry data,
 floating point, and casts outside the fixed-width integer profile are not
 implemented in the accepted subset. Boolean, character, floating-point and
-pointer casts are excluded. User `usize` and `isize` values and casts remain
-unsupported; the closed compiler-generated metadata exceptions do not expose
-those target-sized types as an authoring API. Unsafe code is forbidden by rustc's
+pointer casts are excluded. `usize` is admitted only as a 64-bit local inside
+a puzzle and never in an exported signature; `isize` remains unsupported. Unsafe code is forbidden by rustc's
 `-Funsafe-code`, including unsafe code that MIR might otherwise eliminate.
 
 The transparent-wrapper exception requires a nongeneric declaration, local or
@@ -617,8 +642,8 @@ Current proof models reject cast-capable programs, including cast nodes retained
 in discarded expressions or unused IR functions. The conversion examples and compiler regressions are
 finite execution evidence, not compiler-preservation proofs.
 
-This profile does not add Boolean/character/float/pointer casts, target-sized
-`usize`/`isize`, `TryFrom`, wrapping methods, or general trait calls. The native
+This profile does not add Boolean/character/float/pointer casts, `isize`,
+`TryFrom`, wrapping methods, or general trait calls. The native
 valid [negative consumer](/chialisp-oxide/tutorials/typed-sdk/#observe-a-typed-api-failure)
 uses a Boolean-to-`u8` cast to demonstrate that ordinary Rust checking and the
 additional subset check remain distinct.

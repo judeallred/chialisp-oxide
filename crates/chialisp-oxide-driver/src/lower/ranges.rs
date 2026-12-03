@@ -33,7 +33,8 @@ pub(super) enum RangeCall {
 }
 
 impl<'tcx> Lowerer<'tcx> {
-    /// The integer item type of `core::ops::Range<T>` for a fixed-width `T`.
+    /// The integer item type of `core::ops::Range<T>` for a fixed-width `T`,
+    /// or `usize` where the pinned host makes it a 64-bit local.
     pub(super) fn range_item(&self, rust_ty: Ty<'tcx>) -> Option<Ty<'tcx>> {
         let ty::Adt(definition, args) = rust_ty.kind() else {
             return None;
@@ -44,7 +45,9 @@ impl<'tcx> Lowerer<'tcx> {
         let item = args.type_at(0);
         let fixed = match item.kind() {
             ty::Int(int) => int.bit_width().is_some(),
-            ty::Uint(int) => int.bit_width().is_some(),
+            ty::Uint(int) => {
+                int.bit_width().is_some() || self.tcx.data_layout.pointer_size().bits() == 64
+            }
             _ => false,
         };
         fixed.then_some(item)

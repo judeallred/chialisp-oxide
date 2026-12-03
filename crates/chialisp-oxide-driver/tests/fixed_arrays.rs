@@ -325,23 +325,11 @@ fn actual_fixed_arrays_preserve_native_outputs_strictness_and_byte_abi() {
     }
 }
 #[test]
-fn dynamic_mutating_reference_byte_and_out_of_bounds_indexing_remain_closed() {
+fn mutating_reference_slice_and_out_of_bounds_indexing_remain_closed() {
     for (name, source) in [
         (
             "dynamic",
             "#[chialisp_oxide::puzzle]pub fn entry(a:[u64;2],i:usize)->u64{a[i]}",
-        ),
-        (
-            "cast",
-            "#[chialisp_oxide::puzzle]pub fn entry(a:[u64;2],i:u8)->u64{a[i as usize]}",
-        ),
-        (
-            "scratch",
-            "#[chialisp_oxide::puzzle]pub fn entry(a:[u64;2])->u64{let mut i=0;i=1;a[i]}",
-        ),
-        (
-            "forward",
-            "#[chialisp_oxide::puzzle]pub fn entry(a:[u64;2])->u64{let i=1;a[i]}",
         ),
         (
             "mutation",
@@ -350,10 +338,6 @@ fn dynamic_mutating_reference_byte_and_out_of_bounds_indexing_remain_closed() {
         (
             "borrow",
             "#[chialisp_oxide::puzzle]pub fn entry(a:[u64;2])->u64{let value=&a[0];*value}",
-        ),
-        (
-            "bytes",
-            "#[chialisp_oxide::puzzle]pub fn entry(a:[u8;2])->u8{let index=1;a[index]}",
         ),
         (
             "dynamic-slice",

@@ -76,7 +76,7 @@ than independently reimplementing each operation in Rust. See
 strictness contracts. These helpers do not add arbitrary `Vec`, slice or
 big-integer library calls to the Rust frontend.
 
-[Fixed-array authoring](/chialisp-oxide/reference/supported-rust/#fixed-arrays-and-literal-indexing)
+[Fixed-array authoring](/chialisp-oxide/reference/supported-rust/#fixed-arrays-and-indexing)
 uses existing IR tuple/byte fields and strict runtime captures when required.
 The source tests cover native Rust, independent Chialisp and both Rust modes,
 including exhaustive byte-to-unsigned-integer reads, source-order failures,

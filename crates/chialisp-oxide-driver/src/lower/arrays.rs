@@ -186,6 +186,40 @@ fn local<'tcx>(operand: &Operand<'tcx>) -> Option<Local> {
     }
 }
 impl<'tcx> Lowerer<'tcx> {
+    /// `usize` is a value inside a puzzle only. Its width belongs to the
+    /// compiling host, so it never appears in an exported parameter or result.
+    pub fn refuse_exported_usize(&self, rust_ty: Ty<'tcx>, span: Span) -> Result<(), String> {
+        if self.contains_usize(rust_ty, 0) {
+            return Err(self.error(
+                span,
+                "usize is target-dependent and unsupported in an exported signature; \
+                 take a fixed-width integer and convert it with `as usize`",
+            ));
+        }
+        Ok(())
+    }
+
+    /// Whether a value of this type holds a `usize`. Array lengths are not
+    /// values and are not visited.
+    fn contains_usize(&self, current: Ty<'tcx>, depth: usize) -> bool {
+        if depth > 32 {
+            return false;
+        }
+        match current.kind() {
+            ty::Uint(int) => int.bit_width().is_none(),
+            ty::Tuple(items) => items
+                .iter()
+                .any(|item| self.contains_usize(item, depth + 1)),
+            ty::Array(element, _) | ty::Slice(element) | ty::Ref(_, element, _) => {
+                self.contains_usize(*element, depth + 1)
+            }
+            ty::Adt(definition, args) => definition.all_fields().any(|field| {
+                self.contains_usize(field.ty(self.tcx, args).skip_norm_wip(), depth + 1)
+            }),
+            _ => false,
+        }
+    }
+
     fn array_literal(&self, body: &Body<'tcx>, operand: &Operand<'tcx>) -> Option<u64> {
         let Operand::Constant(value) = operand else {
             return None;

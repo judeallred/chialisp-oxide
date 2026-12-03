@@ -653,6 +653,9 @@ jobs:
           chia-sdk-types = "=0.36.0"
           clvm-traits = "=0.36.1"
           clvmr = "=0.16.2"
+          # The root lock pins yanked crypto-bigint 0.7.5 through k256 0.14.
+          k256 = "=0.14.0"
+          crypto-bigint = "0.7.9"
           TOML
           cargo generate-lockfile
           cargo fetch --locked

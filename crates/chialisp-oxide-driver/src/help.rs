@@ -11,8 +11,8 @@ const ADVICE: &[(&str, &str)] = &[
     (
         "IntoIterator::into_iter",
         "`for` works over integer ranges (`for i in 0..n`). Other iterators are not supported \
-         yet: take an array apart with `let [a, b, c] = array;`, loop over positions with \
-         `while`, or write a recursive helper function.",
+         yet: loop over an array's positions (`for i in 0..3 { .. array[i] .. }`), take it \
+         apart with `let [a, b, c] = array;`, or write a recursive helper function.",
     ),
     (
         "::iter::",
@@ -81,8 +81,9 @@ const ADVICE: &[(&str, &str)] = &[
     ),
     (
         "usize is target-dependent",
-        "`usize` and `isize` are not supported. Use a fixed-width integer such as `u8` or \
-         `u64`; array positions must be literals such as `array[0]`.",
+        "`usize` works as a local (a loop counter, or `n as usize` to index an array) but not \
+         in a puzzle's parameters or result, and `isize` is not supported. Use a fixed-width \
+         integer such as `u8` or `u64` there.",
     ),
     (
         "do not yet support Option methods",
@@ -91,8 +92,9 @@ const ADVICE: &[(&str, &str)] = &[
     ),
     (
         "array indices are unsupported",
-        "arrays can only be read at a literal position such as `array[0]` (not a variable or a \
-         named constant). To visit every element, write `let [a, b, c] = array;`.",
+        "a literal array position must be inside the array. A position that is only known when \
+         the puzzle runs works through a `usize` local (`array[i]`, `array[n as usize]`). To \
+         visit every element, write `let [a, b, c] = array;` or loop with `for i in 0..N`.",
     ),
     (
         "indexing supports by-value reads only",
