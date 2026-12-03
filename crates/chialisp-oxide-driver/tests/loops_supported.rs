@@ -1,6 +1,7 @@
 //! `while` and `loop` lower to recursive runtime functions over live locals.
 //! Native Rust and both CLVM modes agree; an unbounded loop exhausts the VM
-//! budget (inconclusive, never a rejection); `for` and iterators stay closed.
+//! budget (inconclusive, never a rejection). `for` works over integer ranges;
+//! other iterators stay closed.
 mod support;
 #[path = "support/vm.rs"]
 mod vm;
@@ -43,7 +44,7 @@ fn loops_match_native_rust_in_both_modes() {
         String::from_utf8_lossy(&output.stderr)
     );
     let programs = fixture.exports();
-    assert_eq!(programs.len(), 6);
+    assert_eq!(programs.len(), 10);
     let cases: &[(&str, &str, Option<&str>)] = &[
         ("sum_to", "(())", Some("()")),
         ("sum_to", "(4)", Some("10")),
@@ -60,6 +61,14 @@ fn loops_match_native_rust_in_both_modes() {
         // Checked subtraction inside the helper's loop overflows.
         ("helper", "(10 7 2)", None),
         ("sequential", "(3)", Some("306")),
+        ("range_sum", "(() 5)", Some("10")),
+        ("range_sum", "(7 7)", Some("()")),
+        ("range_sum", "(9 2)", Some("()")),
+        ("grid", "(2 2 5)", Some("32")),
+        ("manual", "(1)", Some("(10 ())")),
+        ("manual", "(5)", Some("(10 11)")),
+        ("edges", "(250 -2)", Some("(5 ())")),
+        ("edges", "(255 3)", Some("(() ())")),
         // The strict ABI is unchanged.
         ("sum_to", "(0x0004)", None),
         ("sum_to", "(4 5)", None),
@@ -68,7 +77,7 @@ fn loops_match_native_rust_in_both_modes() {
     for program in &programs {
         let name = program.name.rsplit("::").next().unwrap();
         assert!(
-            program.functions.len() >= 2,
+            name == "manual" || program.functions.len() >= 2,
             "{name} must use a loop function"
         );
         for optimize in [false, true] {
@@ -114,6 +123,21 @@ fn iterator_loops_and_mutable_borrows_in_loops_remain_rejected() {
         (
             "array iterator",
             "#[chialisp_oxide::puzzle] pub fn puzzle(a:[u64;3])->u64{let mut t=0;for x in a{t+=x;}t}",
+            "chialisp-oxide",
+        ),
+        (
+            "inclusive range",
+            "#[chialisp_oxide::puzzle] pub fn puzzle(n:u64)->u64{let mut t=0;for i in 0..=n{t+=i;}t}",
+            "chialisp-oxide",
+        ),
+        (
+            "reversed range",
+            "#[chialisp_oxide::puzzle] pub fn puzzle(n:u64)->u64{let mut t=0;for i in (0..n).rev(){t+=i;}t}",
+            "chialisp-oxide",
+        ),
+        (
+            "usize range",
+            "#[chialisp_oxide::puzzle] pub fn puzzle(n:u8)->u64{let mut t=0u64;for i in 0..(n as usize){t+=i as u64;}t}",
             "chialisp-oxide",
         ),
         (

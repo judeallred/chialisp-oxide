@@ -30,6 +30,7 @@ mod loops;
 mod newtypes;
 mod optional;
 mod owned;
+mod ranges;
 mod runtime;
 mod shift_guards;
 mod structs;
@@ -526,6 +527,16 @@ impl<'tcx> Lowerer<'tcx> {
             ty::Adt(..) => {
                 if self.fieldless_enum(ty).is_some() {
                     return Ok((enums::WIRE, 1));
+                }
+                if let Some(item) = self.range_item(ty) {
+                    // A standard integer range is the pair (start, end).
+                    let (item, nodes) = self.lower_type(item, span, depth + 1)?;
+                    return Ok((
+                        Type::Tuple {
+                            items: vec![item.clone(), item],
+                        },
+                        nodes * 2 + 1,
+                    ));
                 }
                 if let Some(shape) = self.optional_shape(ty, span)? {
                     let (item, nodes) = self.lower_type(shape.item, span, depth + 1)?;
@@ -1513,6 +1524,9 @@ impl<'tcx> Lowerer<'tcx> {
                         let rust_ty = Ty::new_adt(self.tcx, self.tcx.adt_def(*id), args);
                         if self.fieldless_enum(rust_ty).is_some() && items.is_empty() {
                             return self.scalar(variant.as_u32() as u128, &enums::WIRE, span);
+                        }
+                        if self.range_item(rust_ty).is_some() && items.len() == 2 {
+                            return Ok(Expr::Tuple { items });
                         }
                         if let Some(shape) = self.optional_shape(rust_ty, span)? {
                             self.ty(rust_ty, span)?;

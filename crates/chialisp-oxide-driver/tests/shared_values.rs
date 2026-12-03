@@ -134,9 +134,9 @@ fn mutable_references_and_formatted_messages_remain_rejected_with_advice() {
             "placeholders",
         ),
         (
-            "for loop",
-            "#[chialisp_oxide::puzzle] pub fn puzzle(x:u64)->u64{let mut t=x;for i in 0..3u64{t+=i;}t}",
-            "`for` loops are not supported yet",
+            "array iterator",
+            "#[chialisp_oxide::puzzle] pub fn puzzle(a:[u64;3])->u64{let mut t=0;for x in a{t+=x;}t}",
+            "integer ranges",
         ),
         (
             "enum carrying data",

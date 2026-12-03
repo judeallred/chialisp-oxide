@@ -210,6 +210,12 @@ impl<'tcx> Lowerer<'tcx> {
                             })?);
                             continue;
                         }
+                        if self.range_call(body, func, args, span)?.is_some() {
+                            pending.push(target.ok_or_else(|| {
+                                self.error(span, "range iterator calls must return")
+                            })?);
+                            continue;
+                        }
                         let resolved = self.resolved_trait_callee(body, function_ty);
                         let id = &resolved.unwrap_or(*id);
                         let name = self.tcx.def_path_str(*id);
@@ -739,6 +745,11 @@ impl<'tcx> Lowerer<'tcx> {
                     if self.metadata_closure_assignment(body, *place, rvalue, statement_span)? {
                         continue;
                     }
+                    // The `&mut range` temporary of a `for` loop feeds only
+                    // `Iterator::next`, which reads the range local itself.
+                    if self.range_iterator_borrow(body, rvalue) {
+                        continue;
+                    }
                     if !place.projection.is_empty()
                         && self
                             .named_struct_fields(body.local_decls[place.local].ty, statement_span)?
@@ -1038,7 +1049,105 @@ impl<'tcx> Lowerer<'tcx> {
                         let resolved =
                             self.resolved_trait_callee(body, func.ty(&body.local_decls, self.tcx));
                         let id = &resolved.unwrap_or(*id);
-                        if self.panic_function(*id) {
+                        if let Some(call) = self.range_call(body, func, args, span)? {
+                            let target = target.ok_or_else(|| {
+                                self.error(span, "range iterator calls must return")
+                            })?;
+                            match call {
+                                super::ranges::RangeCall::IntoIter => {
+                                    let value =
+                                        self.operand(body, &args[0].node, &locals, args[0].span)?;
+                                    let ty = self
+                                        .ty(destination.ty(&body.local_decls, self.tcx).ty, span)?;
+                                    self.runtime_bind(
+                                        body,
+                                        (*destination, ty, value),
+                                        &mut locals,
+                                        &mut bindings,
+                                        runtime,
+                                        span,
+                                    )?;
+                                }
+                                super::ranges::RangeCall::Next { range, item } => {
+                                    let current =
+                                        locals[range.index()].clone().ok_or_else(|| {
+                                            self.error(span, "range iterator is uninitialized")
+                                        })?;
+                                    let field = |index| Expr::Field {
+                                        value: Box::new(current.clone()),
+                                        index,
+                                    };
+                                    let has_next = self.runtime_value(
+                                        Expr::Binary {
+                                            kind: BinaryOp::Lt,
+                                            left: Box::new(field(0)),
+                                            right: Box::new(field(1)),
+                                            ty: item.clone(),
+                                        },
+                                        Type::Bool,
+                                        &mut bindings,
+                                        runtime,
+                                        span,
+                                    )?;
+                                    let yielded = Expr::If {
+                                        condition: Box::new(has_next.clone()),
+                                        then_value: Box::new(Expr::OptionalSome {
+                                            value: Box::new(field(0)),
+                                        }),
+                                        else_value: Box::new(Expr::OptionalNone {
+                                            item: item.clone(),
+                                        }),
+                                    };
+                                    let advanced = Expr::If {
+                                        condition: Box::new(has_next),
+                                        then_value: Box::new(Expr::Tuple {
+                                            items: vec![
+                                                Expr::Binary {
+                                                    kind: BinaryOp::Add,
+                                                    left: Box::new(field(0)),
+                                                    right: Box::new(Expr::Int {
+                                                        value: "1".into(),
+                                                        ty: item.clone(),
+                                                    }),
+                                                    ty: item.clone(),
+                                                },
+                                                field(1),
+                                            ],
+                                        }),
+                                        else_value: Box::new(current.clone()),
+                                    };
+                                    self.runtime_bind(
+                                        body,
+                                        (
+                                            *destination,
+                                            Type::Optional {
+                                                item: Box::new(item.clone()),
+                                            },
+                                            yielded,
+                                        ),
+                                        &mut locals,
+                                        &mut bindings,
+                                        runtime,
+                                        span,
+                                    )?;
+                                    self.runtime_bind(
+                                        body,
+                                        (
+                                            self.range_place(range),
+                                            Type::Tuple {
+                                                items: vec![item.clone(), item],
+                                            },
+                                            advanced,
+                                        ),
+                                        &mut locals,
+                                        &mut bindings,
+                                        runtime,
+                                        span,
+                                    )?;
+                                }
+                            }
+                            self.runtime_block(body, target, locals, path, runtime, patterns)?
+                        } else if self.panic_function(*id) {
                             Expr::Reject {
                                 message: self
                                     .error(span, "Rust panic/assertion rejects the puzzle"),
