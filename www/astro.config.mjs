@@ -96,6 +96,7 @@ export default defineConfig({
           { label: 'Inputs and commitments', slug: 'validation/inputs' },
           { label: 'Conditions and authority', slug: 'validation/outputs' },
           { label: 'Review and adversarial tests', slug: 'validation/review' },
+          { label: 'Test a multi-coin spend in Rust', slug: 'validation/multi-coin-test' },
         ] },
         { label: 'Inspect the evidence', items: [
           { label: 'Puzzle laboratory', link: '/lab/' },

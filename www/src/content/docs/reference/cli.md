@@ -64,7 +64,8 @@ output. Neither command touches a network.
   a puzzle that creates more value than its own coin holds.
 
 Spends of several puzzle coins together, singletons and CATs still need a Rust
-test with the simulator.
+test with the simulator; see
+[Test a multi-coin spend in Rust](/chialisp-oxide/validation/multi-coin-test/).
 
 ### Package and build options
 

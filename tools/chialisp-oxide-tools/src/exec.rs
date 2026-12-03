@@ -66,7 +66,8 @@ In --solution, `@self` is the puzzle hash of the coin being spent and
 `@module` is the export's own (uncurried) hash; --curry accepts `@module`.
 Only requirements matching a supplied key are signed, so a missing key shows
 the real consensus rejection. Spends of several puzzle coins at once, singletons
-and CATs need a Rust test with the simulator instead.
+and CATs need a Rust test with the simulator instead:
+https://judeallred.github.io/chialisp-oxide/validation/multi-coin-test/
 Exit status: 0 accepted, 2 rejected, 3 inconclusive.";
 
 const TEST_KEY_USAGE: &str = "\
