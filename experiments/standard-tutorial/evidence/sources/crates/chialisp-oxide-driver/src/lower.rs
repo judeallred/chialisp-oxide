@@ -29,6 +29,7 @@ mod integer_casts;
 mod integer_methods;
 mod loops;
 mod newtypes;
+mod option_methods;
 mod optional;
 mod owned;
 mod ranges;
@@ -883,7 +884,8 @@ impl<'tcx> Lowerer<'tcx> {
                             self.legacy_error(span, "indirect function calls are unsupported")
                         );
                     };
-                    let resolved = self.resolved_trait_callee(body, fn_ty);
+                    let negated = self.negated_eq_callee(body, fn_ty);
+                    let resolved = negated.or_else(|| self.resolved_trait_callee(body, fn_ty));
                     let id = &resolved.unwrap_or(*id);
                     let name = self.tcx.def_path_str(*id);
                     if self.panic_function(*id) {
@@ -992,6 +994,13 @@ impl<'tcx> Lowerer<'tcx> {
                             values.push(value);
                         }
                         let value = self.function(*id, values, stack)?;
+                        let value = if negated.is_some() {
+                            Expr::Not {
+                                value: Box::new(value),
+                            }
+                        } else {
+                            value
+                        };
                         // Totality concerns the validated function's own MIR,
                         // rather than re-evaluating previously computed arguments.
                         if !self.function_is_total(*id) {

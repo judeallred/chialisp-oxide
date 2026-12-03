@@ -55,9 +55,9 @@ impl<'tcx> Lowerer<'tcx> {
         // A concrete implementation written in this crate or the SDK, such as
         // a derived `eq`, is an ordinary call of that function. Only core
         // implementations on primitive operands are byte comparisons.
-        if self
-            .resolved_trait_callee(body, func.ty(&body.local_decls, self.tcx))
-            .is_some()
+        let callee_ty = func.ty(&body.local_decls, self.tcx);
+        if self.resolved_trait_callee(body, callee_ty).is_some()
+            || self.negated_eq_callee(body, callee_ty).is_some()
         {
             return Ok(None);
         }

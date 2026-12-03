@@ -94,6 +94,12 @@ pub fn equality(a: Outcome, b: Outcome) -> (bool, bool, u8) {
     (a == b, !(a == Outcome::Refund), count_matches(a, b, 2))
 }
 
+/// `!=` is the core default `!(a == b)` over the derived `eq`.
+#[chialisp_oxide::puzzle]
+pub fn inequality(a: Outcome, b: Outcome) -> (bool, bool) {
+    (a != b, a != Outcome::Release)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -118,5 +124,7 @@ mod tests {
         assert_eq!(equality(Outcome::Refund, Outcome::Refund), (true, false, 2));
         assert_eq!(equality(Outcome::Release, Outcome::Refund), (false, true, 1));
         assert_eq!(equality(Outcome::Split, Outcome::Release), (false, true, 0));
+        assert_eq!(inequality(Outcome::Refund, Outcome::Refund), (false, true));
+        assert_eq!(inequality(Outcome::Release, Outcome::Split), (true, false));
     }
 }

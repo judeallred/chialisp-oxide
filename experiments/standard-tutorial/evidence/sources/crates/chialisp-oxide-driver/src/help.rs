@@ -86,8 +86,8 @@ const ADVICE: &[(&str, &str)] = &[
     ),
     (
         "do not yet support Option methods",
-        "methods on `Option` (`map`, `unwrap_or`, `is_some`, `expect`, ...) are not supported \
-         yet. Use `match`, `if let` or `let ... else` on the value.",
+        "only `is_some`, `is_none`, `unwrap_or` and `unwrap` are supported `Option` methods. \
+         For `map`, `expect`, `?` and the rest use `match`, `if let` or `let ... else`.",
     ),
     (
         "array indices are unsupported",
@@ -136,8 +136,8 @@ const ADVICE: &[(&str, &str)] = &[
     ),
     (
         "byte equality supports only",
-        "`==` works on integers, `bool`, byte arrays and local types that derive `PartialEq`. \
-         `!=` on your own type is not supported yet; write `!(a == b)`.",
+        "`==` and `!=` work on integers, `bool`, byte arrays and local types that implement \
+         `PartialEq`. Other comparisons through references or library types do not.",
     ),
     (
         "constructing byte arrays requires constant byte elements",
