@@ -486,7 +486,13 @@ impl<'tcx> Lowerer<'tcx> {
                 signed: true,
             },
             ty::Uint(int) => Type::Int {
-                bits: int.bit_width().ok_or_else(|| self.error(span, "usize is target-dependent and unsupported"))? as u16,
+                // `usize` is 64 bits on every pinned host; it is a value inside
+                // a puzzle and is refused at the export boundary.
+                bits: match int.bit_width() {
+                    Some(bits) => bits,
+                    None if self.tcx.data_layout.pointer_size().bits() == 64 => 64,
+                    None => return Err(self.error(span, "usize is target-dependent and unsupported")),
+                } as u16,
                 signed: false,
             },
             ty::FnPtr(..) => return self.callable_type(ty, span, depth),
@@ -1248,20 +1254,54 @@ impl<'tcx> Lowerer<'tcx> {
                     // Only immutable Tcxt arena bodies create cached plans;
                     // projection lookup cannot authorize new metadata.
                     let plans = self.array_plans.borrow();
-                    let offset = *plans
-                        .get(&(body as *const Body<'tcx> as usize))
-                        .and_then(|plan| plan.indices.get(&index))
-                        .ok_or_else(|| self.error(span, "dynamic array indices are unsupported"))?;
+                    let plan = plans.get(&(body as *const Body<'tcx> as usize));
                     let ty::Array(element, _) = current_ty.kind() else {
                         return Err(self.error(
                             span,
                             "unsupported indexing: static indexing requires an original fixed-array type",
                         ));
                     };
-                    value = Expr::Field {
-                        value: Box::new(value),
-                        index: offset,
-                    };
+                    if let Some(offset) = plan.and_then(|plan| plan.indices.get(&index)) {
+                        value = Expr::Field {
+                            value: Box::new(value),
+                            index: *offset,
+                        };
+                    } else if let Some(length) = plan.and_then(|plan| plan.dynamic.get(&index)) {
+                        // A runtime position selects among the elements. MIR
+                        // has already asserted `position < length`; a position
+                        // that names no element still rejects here.
+                        let position = locals[index.index()]
+                            .clone()
+                            .ok_or_else(|| self.error(span, "array index is uninitialized"))?;
+                        let position_ty = Type::Int {
+                            bits: 64,
+                            signed: false,
+                        };
+                        let mut selected = Expr::Reject {
+                            message: self.error(span, "array index is out of bounds"),
+                        };
+                        for offset in (0..*length as usize).rev() {
+                            selected = Expr::If {
+                                condition: Box::new(Expr::Binary {
+                                    kind: BinaryOp::Eq,
+                                    left: Box::new(position.clone()),
+                                    right: Box::new(Expr::Int {
+                                        value: offset.to_string(),
+                                        ty: position_ty.clone(),
+                                    }),
+                                    ty: position_ty.clone(),
+                                }),
+                                then_value: Box::new(Expr::Field {
+                                    value: Box::new(value.clone()),
+                                    index: offset,
+                                }),
+                                else_value: Box::new(selected),
+                            };
+                        }
+                        value = selected;
+                    } else {
+                        return Err(self.error(span, "dynamic array indices are unsupported"));
+                    }
                     current_ty = *element;
                 }
                 ProjectionElem::ConstantIndex {

@@ -18,6 +18,9 @@ use std::{
 #[derive(Default)]
 pub(super) struct Plan {
     pub indices: HashMap<Local, usize>,
+    /// Index locals whose position is only known at run time, with the
+    /// indexed array's length. Their MIR bounds assertion is lowered normally.
+    pub dynamic: HashMap<Local, u64>,
     pub has_initializers: bool,
     sources: Vec<Source>,
     pub skip: HashSet<Location>,
@@ -437,26 +440,43 @@ impl<'tcx> Lowerer<'tcx> {
         let mut lengths = HashMap::<Local, u64>::new();
         for index in &scan.indices {
             self.static_array_element(index.element, body.span)?;
-            if body.local_decls[index.local].ty != self.tcx.types.usize
-                || writes[index.local.index()] != 1
-            {
+            if body.local_decls[index.local].ty != self.tcx.types.usize {
                 return Err(self.error(
                     body.span,
                     "static array index requires one immutable compiler-owned usize literal",
                 ));
             }
-            let Some((location, Rvalue::Use(value, _))) = definitions[index.local.index()] else {
-                return Err(self.error(body.span, "dynamic array indices are unsupported"));
+            // A literal in-bounds position keeps the exact static plan. Any
+            // other `usize` position is selected at run time behind MIR's own
+            // bounds assertion.
+            let literal = match (
+                writes[index.local.index()],
+                definitions[index.local.index()],
+            ) {
+                (1, Some((location, Rvalue::Use(value, _)))) => self
+                    .array_literal(body, value)
+                    .map(|value| (location, value)),
+                _ => None,
             };
-            let value = self
-                .array_literal(body, value)
-                .filter(|n| *n < index.length)
-                .ok_or_else(|| {
-                    self.error(
+            let Some((location, value)) = literal else {
+                if plan
+                    .dynamic
+                    .insert(index.local, index.length)
+                    .is_some_and(|old| old != index.length)
+                {
+                    return Err(self.error(
                         body.span,
-                        "dynamic or out-of-bounds array indices are unsupported",
-                    )
-                })?;
+                        "one array index variable is used for arrays of different lengths",
+                    ));
+                }
+                continue;
+            };
+            if value >= index.length {
+                return Err(self.error(
+                    body.span,
+                    "dynamic or out-of-bounds array indices are unsupported",
+                ));
+            }
             if lengths
                 .insert(index.local, index.length)
                 .is_some_and(|old| old != index.length)

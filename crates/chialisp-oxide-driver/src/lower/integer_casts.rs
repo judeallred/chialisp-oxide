@@ -11,7 +11,8 @@ use rustc_span::Span;
 pub(super) fn primitive_integer(ty: Ty<'_>) -> Option<Type> {
     let (bits, signed) = match ty.kind() {
         ty::Int(int) => (int.bit_width()?, true),
-        ty::Uint(int) => (int.bit_width()?, false),
+        // `usize` is 64 bits on every pinned host (checked where types lower).
+        ty::Uint(int) => (int.bit_width().unwrap_or(64), false),
         _ => return None,
     };
     if !matches!(bits, 8 | 16 | 32 | 64 | 128) {
