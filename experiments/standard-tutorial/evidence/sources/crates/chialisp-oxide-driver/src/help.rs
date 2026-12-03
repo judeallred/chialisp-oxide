@@ -10,13 +10,15 @@
 const ADVICE: &[(&str, &str)] = &[
     (
         "IntoIterator::into_iter",
-        "`for` loops are not supported yet. Unroll a fixed number of steps, take an array apart \
-         with `let [a, b, c] = array;`, or write a recursive helper function.",
+        "`for` works over integer ranges (`for i in 0..n`). Other iterators are not supported \
+         yet: take an array apart with `let [a, b, c] = array;`, loop over positions with \
+         `while`, or write a recursive helper function.",
     ),
     (
         "::iter::",
-        "iterators are not supported yet. Unroll a fixed number of steps, take an array apart \
-         with `let [a, b, c] = array;`, or write a recursive helper function.",
+        "only `for i in start..end` over fixed-width integers is supported. Inclusive ranges, \
+         `rev`, `step_by`, `map`, `sum` and other iterator methods are not; use `while` or an \
+         explicit loop body.",
     ),
     (
         "<impl [T]>::",
@@ -24,9 +26,19 @@ const ADVICE: &[(&str, &str)] = &[
          fixed array apart with `let [a, b, c] = array;` and handle each element.",
     ),
     (
+        "loop state of type",
+        "a variable that lives across loop iterations must have a supported type. `for` works \
+         over `start..end` integer ranges; for anything else use `while` with your own counter.",
+    ),
+    (
+        "range iterator receiver",
+        "a range can only be used directly in `for i in start..end`. Do not store it in a \
+         variable or call `next` on it yourself.",
+    ),
+    (
         "loops are unsupported",
-        "`while` and `loop` are not supported yet. Unroll a fixed number of steps or write a \
-         recursive helper function; recursion is supported.",
+        "this loop appears where only straight-line code can be compiled (for example inside a \
+         compile-time constant). Move it into an ordinary function.",
     ),
     (
         "core::fmt::rt::",
@@ -45,15 +57,21 @@ const ADVICE: &[(&str, &str)] = &[
     ),
     (
         "borrowed trees require exactly",
-        "user-defined enums are not supported yet (only the SDK's `Tree` shapes and \
-         `Option<T>`). Represent a choice with a `bool`, with `Option<T>`, or with a `u8` \
-         compared against named constants.",
+        "only enums whose variants carry no data are supported (plus the SDK's `Tree` shapes \
+         and `Option<T>`), and only with an ordinary declaration: no generics, `#[repr]`, \
+         explicit discriminants or macro. Represent a choice that carries data with separate \
+         values, a `bool` or `Option<T>`.",
     ),
     (
         "#[repr(transparent)] structs with exactly one field",
         "this type cannot cross into CLVM. `Vec`, `String`, other library types and tuple \
          structs with several fields are not supported; use fixed arrays, tuples, or a struct \
          with named fields.",
+    ),
+    (
+        "pass the enum as its own parameter",
+        "an enum from the solution is range-checked only as a top-level parameter. Give it its \
+         own parameter instead of placing it inside a tuple, array, struct or `Option`.",
     ),
     (
         "named struct fields require drop-free fixed values",
@@ -117,8 +135,8 @@ const ADVICE: &[(&str, &str)] = &[
     ),
     (
         "byte equality supports only",
-        "`==` works on integers, `bool` and byte arrays. For your own type, compare its fields \
-         or use `match` against named constants.",
+        "`==` works on integers, `bool`, byte arrays and local types that derive `PartialEq`. \
+         `!=` on your own type is not supported yet; write `!(a == b)`.",
     ),
     (
         "constructing byte arrays requires constant byte elements",
@@ -132,13 +150,16 @@ const ADVICE: &[(&str, &str)] = &[
     ),
     (
         "unsupported Rust type `&",
-        "references to your own values are not supported yet. Pass the value itself (`self` \
-         rather than `&self`) and derive `Copy, Clone` on the type.",
+        "a shared reference is supported only to a supported value type. Check the type behind \
+         the `&`: a one-field tuple struct needs `#[repr(transparent)]`, a struct needs named \
+         fields, and `&mut`, `&str`, `Vec`, `Option` behind a reference and interior \
+         mutability are not supported.",
     ),
     (
         "generic call",
-        "trait methods and generic functions are not supported yet. Write a concrete function, \
-         or an inherent method that takes `self` by value.",
+        "generic functions, default trait methods and standard-library trait methods are not \
+         supported yet. A trait method works when it is implemented directly for a concrete \
+         type in this crate; otherwise write a concrete function or inherent method.",
     ),
     (
         "is unsupported; use local pure helpers",
@@ -209,7 +230,7 @@ mod tests {
         for (diagnostic, expected) in [
             (
                 "generic call `std::iter::IntoIterator::into_iter` is unsupported",
-                "`for` loops",
+                "integer ranges",
             ),
             (
                 "generic call `core::slice::<impl [T]>::iter` is unsupported",
@@ -217,7 +238,7 @@ mod tests {
             ),
             (
                 "loops are unsupported; the puzzle control flow must be acyclic",
-                "recursion is supported",
+                "ordinary function",
             ),
             (
                 "external call `std::fmt::Arguments::<'a>::from_str` is unsupported; use local pure helpers",
@@ -233,7 +254,7 @@ mod tests {
             ),
             (
                 "borrowed trees require exactly Atom(&[u8]) and Pair(&Self, &Self); owned",
-                "enums are not supported",
+                "carry no data",
             ),
             (
                 "only local or chialisp_oxide #[repr(transparent)] structs with exactly one field are supported",
@@ -270,7 +291,7 @@ mod tests {
             ),
             (
                 "unsupported Rust type `&vesting::Schedule`; use bool",
-                "`self`",
+                "behind",
             ),
             (
                 "generic call `probe::Fee::fee` is unsupported",

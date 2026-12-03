@@ -1,14 +1,14 @@
 {
   "status": "passed_capture_consistency",
   "source_root": "/Users/judeallred/code/clispOx",
-  "native_dir": "/Users/judeallred/code/clispOx/target/capture-tools-1/registry-native",
-  "last_dir": "/Users/judeallred/code/clispOx/target/capture-tools-1/registry-last",
-  "base_report": "/Users/judeallred/code/clispOx/target/capture-tools-1/registry-base/report.json",
+  "native_dir": "/Users/judeallred/code/clispOx/target/capture-enums-1/registry-native",
+  "last_dir": "/Users/judeallred/code/clispOx/target/capture-enums-1/registry-last",
+  "base_report": "/Users/judeallred/code/clispOx/target/capture-enums-1/registry-base/report.json",
   "scope": "Capture consistency and finite local observations; no execution authentication, whole-corpus execution, live chain, BLS/security or compiler-preservation credit.",
   "native": {
     "receipt": {
       "bytes": 2776,
-      "sha256": "eccfe088d7a4f1278511478a7de9e9dd366bcdc7b11c5d1c4ac7121c57979765"
+      "sha256": "315c23ea12130a252657a548471a0a40d64f9ca10d155d3983e47e21558fa438"
     },
     "sources": [
       {
@@ -278,8 +278,8 @@
       },
       {
         "path": "crates/cargo-chialisp-oxide/README.md",
-        "bytes": 5011,
-        "sha256": "8054f3e429b93e3541b0dbe7f7bd2ad9ecb37614e0645c5de58440ae7eac63d4"
+        "bytes": 5046,
+        "sha256": "446f100fc385b7383d64f0c022e6d21afffc4e6cc2c80edc36901fa5fcbedb83"
       },
       {
         "path": "crates/cargo-chialisp-oxide/src/bundle_sniff.rs",
@@ -618,8 +618,8 @@
       },
       {
         "path": "crates/chialisp-oxide-driver/README.md",
-        "bytes": 24726,
-        "sha256": "6ba8d20166e57604b5782af656962ac7909c8e1bcb2002f7232c4c9edfc040d3"
+        "bytes": 24751,
+        "sha256": "f493e1467b6f0ab7fbea375ad2290addd9585043af36f433844df7a06f6f3e6c"
       },
       {
         "path": "crates/chialisp-oxide-driver/build.rs",
@@ -638,13 +638,13 @@
       },
       {
         "path": "crates/chialisp-oxide-driver/src/help.rs",
-        "bytes": 11692,
-        "sha256": "bb458db309ee051eafa19a1a981b0c0613111a11949fc9b9c5c6d526d048f148"
+        "bytes": 12879,
+        "sha256": "525d2b0fa156d13afe3bb9cc0196f8ae41b1552d152982e840634c656b3e3ee1"
       },
       {
         "path": "crates/chialisp-oxide-driver/src/lower.rs",
-        "bytes": 71710,
-        "sha256": "3f54addf4336a11293784c49fb7e3b4c1687bb822f4e9c8c4df53e27bd29ad20"
+        "bytes": 73773,
+        "sha256": "66c72c81ef9231df1a2bec3e0fb27e845604b609f2bc02b4f845a3678b45174c"
       },
       {
         "path": "crates/chialisp-oxide-driver/src/lower/applying.rs",
@@ -658,8 +658,8 @@
       },
       {
         "path": "crates/chialisp-oxide-driver/src/lower/byte_comparison.rs",
-        "bytes": 9115,
-        "sha256": "f5b31da343d7742b2def8705d9be62fb61d00337861248d7d4ed4a55b4fd621d"
+        "bytes": 9507,
+        "sha256": "f2cf4cad38fd25f06d070b1769b14d98458cfd2c2f8cdccbd0091d4417181729"
       },
       {
         "path": "crates/chialisp-oxide-driver/src/lower/callables.rs",
@@ -717,6 +717,11 @@
         "sha256": "98960b579554be3cc7720f0a8b88fb32fa5802b7888c75e053643c546cbfae82"
       },
       {
+        "path": "crates/chialisp-oxide-driver/src/lower/enums.rs",
+        "bytes": 7138,
+        "sha256": "5fe504c2858ad7977254b5777bd7d4442da464fdcccebd2b87b3e2390ae1b60b"
+      },
+      {
         "path": "crates/chialisp-oxide-driver/src/lower/hashing/canonical/body.rs",
         "bytes": 9173,
         "sha256": "72f282b1a6a15f18f62830bb4126d5f128dd34c2942b6f6c3f617bb05c228b10"
@@ -752,6 +757,11 @@
         "sha256": "2f00bd2486db907c549482db7cfe1ac85d6115e245e55fe692109aca66d87c1c"
       },
       {
+        "path": "crates/chialisp-oxide-driver/src/lower/loops.rs",
+        "bytes": 13901,
+        "sha256": "f9df770a42e839c317bd0a592b43968a161ea0dc6ba294544d2b79d411840115"
+      },
+      {
         "path": "crates/chialisp-oxide-driver/src/lower/newtypes.rs",
         "bytes": 2395,
         "sha256": "34fc0e368ddd80f22c0b3b473f538cb7e7f56f6d5769cdab7f8f30544b63760d"
@@ -767,9 +777,14 @@
         "sha256": "12140fd8658b8730192df11a40328d4e7dcbeec55f2b15546cfc53569a285508"
       },
       {
+        "path": "crates/chialisp-oxide-driver/src/lower/ranges.rs",
+        "bytes": 6521,
+        "sha256": "408c58e61cbf4bbaf08bd82b3e1c45110ead519c8b758ac647c0d187db5ad47e"
+      },
+      {
         "path": "crates/chialisp-oxide-driver/src/lower/runtime.rs",
-        "bytes": 52276,
-        "sha256": "38029107eac0264393b6852648e14a46421b08b324170b34a79a701665b70ead"
+        "bytes": 61740,
+        "sha256": "ad6224f75a861a6bd3136cda367cae6b9d7b78d2f36ba57544c868876f06a47d"
       },
       {
         "path": "crates/chialisp-oxide-driver/src/lower/shift_guards.rs",
@@ -787,14 +802,19 @@
         "sha256": "acc01960e203842017db49a5a7aaee760002ccc12e8cba5a0e08fe8a6cd2be46"
       },
       {
+        "path": "crates/chialisp-oxide-driver/src/lower/trait_calls.rs",
+        "bytes": 2408,
+        "sha256": "c3af5846e78eb40b0ecdf8dce6a9952ceda77b2d433ed694fbc8f7163739e487"
+      },
+      {
         "path": "crates/chialisp-oxide-driver/src/lower/trees.rs",
-        "bytes": 16504,
-        "sha256": "a32b9b87c10fca33e094597575ca9dd3854cce9cbe98a35ae4f8d9966d5282b7"
+        "bytes": 16902,
+        "sha256": "be295c70f3da94d1650398e75524b0e9ac6a7b0f7130d2fe70ae18dccc9e4660"
       },
       {
         "path": "crates/chialisp-oxide-driver/src/main.rs",
-        "bytes": 13976,
-        "sha256": "b78533b71bfe998e0071e23520cbc51d5ba574aaac08498d7a4c315eddaca720"
+        "bytes": 14689,
+        "sha256": "32bda951cdc7c3b3fe67fab29b0a9e182d1c073c36765a6ac7a634e8859bfda8"
       },
       {
         "path": "crates/chialisp-oxide-driver/src/source_receipt.rs",
@@ -823,8 +843,8 @@
       },
       {
         "path": "crates/chialisp-oxide-driver/tests/acyclic_fallback.rs",
-        "bytes": 11344,
-        "sha256": "cd2a3e792dcbbe90c9f1087d32ad82bcd80c84977989c76bb7d4e748937cd912"
+        "bytes": 11347,
+        "sha256": "32b26d56d78b1dff179d573a12ac38bef705a3ac956fce4537b080f0d41f192e"
       },
       {
         "path": "crates/chialisp-oxide-driver/tests/aggregate_constants.rs",
@@ -843,18 +863,18 @@
       },
       {
         "path": "crates/chialisp-oxide-driver/tests/bitwise.rs",
-        "bytes": 14763,
-        "sha256": "a043fc185fd779b37b777c71849fd0ae82a26463391755b93a78a7204114ac83"
+        "bytes": 15150,
+        "sha256": "e8897fbd7934e4bfd7b37e783861db80d6da834a3c7d055e242f2d0b9b4aed7b"
       },
       {
         "path": "crates/chialisp-oxide-driver/tests/byte_equality.rs",
-        "bytes": 16357,
-        "sha256": "91d119a0f1cd0ae837bac24063b2b6c974562a6de6d8347019bc7b581e3d57d3"
+        "bytes": 17402,
+        "sha256": "daeeab78fa270fc15a77af9d0db8eb07da391917738260e9bac51d709ac28990"
       },
       {
         "path": "crates/chialisp-oxide-driver/tests/byte_ordering.rs",
-        "bytes": 18553,
-        "sha256": "59543d0d60832903fe50ce80460f2cad31c0bc8cfbb1c46048bec20e06d6f38a"
+        "bytes": 19432,
+        "sha256": "fe36fc904358e3afc6ef64a1a260e1632479bcf9a98f9d1e1279ea4d3dd78342"
       },
       {
         "path": "crates/chialisp-oxide-driver/tests/captured_closures.rs",
@@ -890,6 +910,11 @@
         "path": "crates/chialisp-oxide-driver/tests/empty_atoms.rs",
         "bytes": 15023,
         "sha256": "27106e8d4929a35cef5245beb41d94448f24091d49be24e8539acbb0c3fa5206"
+      },
+      {
+        "path": "crates/chialisp-oxide-driver/tests/fieldless_enums.rs",
+        "bytes": 8337,
+        "sha256": "4ff10f63ac6117fb59e244c442c4bb5e0e424315888cbd1a681b9f599bbb5cdc"
       },
       {
         "path": "crates/chialisp-oxide-driver/tests/fixed_arrays.rs",
@@ -987,6 +1012,11 @@
         "sha256": "db8c6735e3f447d37460f3bee9eee2908c8e62aadb5bde69840688d5804dba8c"
       },
       {
+        "path": "crates/chialisp-oxide-driver/tests/fixtures/fieldless_enums.rs",
+        "bytes": 3720,
+        "sha256": "d614f96145535c8d60f4ea9915363d3e73caac6eabea474143896a3d675f7046"
+      },
+      {
         "path": "crates/chialisp-oxide-driver/tests/fixtures/floating.rs",
         "bytes": 49,
         "sha256": "f2cf4e87272bebe605bd0b0f140ec22f88e8b1c88a04337d0228288e3732fcf5"
@@ -1017,6 +1047,11 @@
         "sha256": "d6615363e2521f249d8dcce77af7cc37e2c41db3547b0102586bea49d99df87c"
       },
       {
+        "path": "crates/chialisp-oxide-driver/tests/fixtures/iterator_loop.rs",
+        "bytes": 132,
+        "sha256": "7ddb9aa70046e5992061f81369a4745fd05d897712966dcfb490579a298ced6d"
+      },
+      {
         "path": "crates/chialisp-oxide-driver/tests/fixtures/lazy_arithmetic.rs",
         "bytes": 94,
         "sha256": "769b1c2eaea7e94a78804852475b7f8cbc8035251103ab8db68690a0fdc7c9d0"
@@ -1030,6 +1065,11 @@
         "path": "crates/chialisp-oxide-driver/tests/fixtures/loops.rs",
         "bytes": 103,
         "sha256": "9189c63a22c3ddbe920914146c525ec910233697329e291e6f15da9b3ccecf37"
+      },
+      {
+        "path": "crates/chialisp-oxide-driver/tests/fixtures/loops_supported.rs",
+        "bytes": 4975,
+        "sha256": "30d6f878cbf56f3bacd1e2b88b2856c31605bc97de48006f203d126d601496ea"
       },
       {
         "path": "crates/chialisp-oxide-driver/tests/fixtures/mutable_references.rs",
@@ -1187,6 +1227,11 @@
         "sha256": "715996a4a88b7aeb130aeaf152adfd7c4f8869e4fc892f211abd1f9dfc121502"
       },
       {
+        "path": "crates/chialisp-oxide-driver/tests/fixtures/trait_calls.rs",
+        "bytes": 2725,
+        "sha256": "98b8e63606e1fafa32b33620ed777ec54c156e8c843a4f070ed3cc1acb3e3a78"
+      },
+      {
         "path": "crates/chialisp-oxide-driver/tests/fixtures/type_blowup.rs",
         "bytes": 64,
         "sha256": "c884fd56d3e89a1c8c7e56302de411b6cd9898edb98ac561be3ed23d59877c75"
@@ -1223,8 +1268,8 @@
       },
       {
         "path": "crates/chialisp-oxide-driver/tests/frontend.rs",
-        "bytes": 13240,
-        "sha256": "7ed30e69fcbebfaa47b58cdadfeb38773be40910d363513e359d9dd2ff4a101b"
+        "bytes": 13321,
+        "sha256": "c11430657d6daa86375af43682027a38e2791100334eea701ee52cca447d8975"
       },
       {
         "path": "crates/chialisp-oxide-driver/tests/hashing.rs",
@@ -1240,6 +1285,11 @@
         "path": "crates/chialisp-oxide-driver/tests/local_callables.rs",
         "bytes": 17170,
         "sha256": "16d5555456559ee05da70743d815e655facb925bf461872f602167745e96ac40"
+      },
+      {
+        "path": "crates/chialisp-oxide-driver/tests/loops_supported.rs",
+        "bytes": 6521,
+        "sha256": "abf16f91624e8e360c77b768a6cb25281c837af94e491854e306e14c977b81d4"
       },
       {
         "path": "crates/chialisp-oxide-driver/tests/named_conditions.rs",
@@ -1379,12 +1429,12 @@
       {
         "path": "crates/chialisp-oxide-driver/tests/runtime_calls.rs",
         "bytes": 14512,
-        "sha256": "66390c1986be947d140d919085bb488cda1c522ab86c798cf5de780530c6d950"
+        "sha256": "a7b163cf5f655e29ae59ce2dc35a840c84a891577a104385f18e980728c0dc45"
       },
       {
         "path": "crates/chialisp-oxide-driver/tests/shared_values.rs",
-        "bytes": 6876,
-        "sha256": "547a68c4b19c56ed37f8530d2a5a301b4b3339297c8ab362eca9bc71001867fa"
+        "bytes": 6871,
+        "sha256": "08f6757fdcfdbe4fd587558c735702b729d156aac1e1590e0009885482e7bfd6"
       },
       {
         "path": "crates/chialisp-oxide-driver/tests/shifts.rs",
@@ -1450,6 +1500,11 @@
         "path": "crates/chialisp-oxide-driver/tests/toolchain/transitive.rs",
         "bytes": 177,
         "sha256": "91c03e62f5d171ad49a1972e684675577a3f90c1e436ff0667dbd79b0e309b2e"
+      },
+      {
+        "path": "crates/chialisp-oxide-driver/tests/trait_calls.rs",
+        "bytes": 5904,
+        "sha256": "71c7718007a0bf126e24cda7315a0d1475d7639a83a5646bbfb7840fade82160"
       },
       {
         "path": "crates/chialisp-oxide-ir/Cargo.toml",
@@ -4649,7 +4704,7 @@
       {
         "path": "scripts/corpus_append.py",
         "bytes": 29279,
-        "sha256": "79f88c84f1a18d399691cc0159ca57e7ca26dc7f4258087724c2be45c2596a05"
+        "sha256": "28295c87cbb4d99e6ac7e3fd710c6115b2c5e484e29b22c7dcd5ec086ab2ff1f"
       },
       {
         "path": "scripts/corpus_compiler_transition.py",
@@ -5326,7 +5381,7 @@
   "last": {
     "receipt": {
       "bytes": 593,
-      "sha256": "ee878d6fd624a97c67b3762e9f584a8833a90defc84be0ec389ab39f310c126c"
+      "sha256": "8a438cc848a71be1461f1430ceccbf61ec49e9c1258c62f8636db89fc5d1e289"
     },
     "sources": [
       {
@@ -5596,8 +5651,8 @@
       },
       {
         "path": "crates/cargo-chialisp-oxide/README.md",
-        "bytes": 5011,
-        "sha256": "8054f3e429b93e3541b0dbe7f7bd2ad9ecb37614e0645c5de58440ae7eac63d4"
+        "bytes": 5046,
+        "sha256": "446f100fc385b7383d64f0c022e6d21afffc4e6cc2c80edc36901fa5fcbedb83"
       },
       {
         "path": "crates/cargo-chialisp-oxide/src/bundle_sniff.rs",
@@ -5936,8 +5991,8 @@
       },
       {
         "path": "crates/chialisp-oxide-driver/README.md",
-        "bytes": 24726,
-        "sha256": "6ba8d20166e57604b5782af656962ac7909c8e1bcb2002f7232c4c9edfc040d3"
+        "bytes": 24751,
+        "sha256": "f493e1467b6f0ab7fbea375ad2290addd9585043af36f433844df7a06f6f3e6c"
       },
       {
         "path": "crates/chialisp-oxide-driver/build.rs",
@@ -5956,13 +6011,13 @@
       },
       {
         "path": "crates/chialisp-oxide-driver/src/help.rs",
-        "bytes": 11692,
-        "sha256": "bb458db309ee051eafa19a1a981b0c0613111a11949fc9b9c5c6d526d048f148"
+        "bytes": 12879,
+        "sha256": "525d2b0fa156d13afe3bb9cc0196f8ae41b1552d152982e840634c656b3e3ee1"
       },
       {
         "path": "crates/chialisp-oxide-driver/src/lower.rs",
-        "bytes": 71710,
-        "sha256": "3f54addf4336a11293784c49fb7e3b4c1687bb822f4e9c8c4df53e27bd29ad20"
+        "bytes": 73773,
+        "sha256": "66c72c81ef9231df1a2bec3e0fb27e845604b609f2bc02b4f845a3678b45174c"
       },
       {
         "path": "crates/chialisp-oxide-driver/src/lower/applying.rs",
@@ -5976,8 +6031,8 @@
       },
       {
         "path": "crates/chialisp-oxide-driver/src/lower/byte_comparison.rs",
-        "bytes": 9115,
-        "sha256": "f5b31da343d7742b2def8705d9be62fb61d00337861248d7d4ed4a55b4fd621d"
+        "bytes": 9507,
+        "sha256": "f2cf4cad38fd25f06d070b1769b14d98458cfd2c2f8cdccbd0091d4417181729"
       },
       {
         "path": "crates/chialisp-oxide-driver/src/lower/callables.rs",
@@ -6035,6 +6090,11 @@
         "sha256": "98960b579554be3cc7720f0a8b88fb32fa5802b7888c75e053643c546cbfae82"
       },
       {
+        "path": "crates/chialisp-oxide-driver/src/lower/enums.rs",
+        "bytes": 7138,
+        "sha256": "5fe504c2858ad7977254b5777bd7d4442da464fdcccebd2b87b3e2390ae1b60b"
+      },
+      {
         "path": "crates/chialisp-oxide-driver/src/lower/hashing/canonical/body.rs",
         "bytes": 9173,
         "sha256": "72f282b1a6a15f18f62830bb4126d5f128dd34c2942b6f6c3f617bb05c228b10"
@@ -6070,6 +6130,11 @@
         "sha256": "2f00bd2486db907c549482db7cfe1ac85d6115e245e55fe692109aca66d87c1c"
       },
       {
+        "path": "crates/chialisp-oxide-driver/src/lower/loops.rs",
+        "bytes": 13901,
+        "sha256": "f9df770a42e839c317bd0a592b43968a161ea0dc6ba294544d2b79d411840115"
+      },
+      {
         "path": "crates/chialisp-oxide-driver/src/lower/newtypes.rs",
         "bytes": 2395,
         "sha256": "34fc0e368ddd80f22c0b3b473f538cb7e7f56f6d5769cdab7f8f30544b63760d"
@@ -6085,9 +6150,14 @@
         "sha256": "12140fd8658b8730192df11a40328d4e7dcbeec55f2b15546cfc53569a285508"
       },
       {
+        "path": "crates/chialisp-oxide-driver/src/lower/ranges.rs",
+        "bytes": 6521,
+        "sha256": "408c58e61cbf4bbaf08bd82b3e1c45110ead519c8b758ac647c0d187db5ad47e"
+      },
+      {
         "path": "crates/chialisp-oxide-driver/src/lower/runtime.rs",
-        "bytes": 52276,
-        "sha256": "38029107eac0264393b6852648e14a46421b08b324170b34a79a701665b70ead"
+        "bytes": 61740,
+        "sha256": "ad6224f75a861a6bd3136cda367cae6b9d7b78d2f36ba57544c868876f06a47d"
       },
       {
         "path": "crates/chialisp-oxide-driver/src/lower/shift_guards.rs",
@@ -6105,14 +6175,19 @@
         "sha256": "acc01960e203842017db49a5a7aaee760002ccc12e8cba5a0e08fe8a6cd2be46"
       },
       {
+        "path": "crates/chialisp-oxide-driver/src/lower/trait_calls.rs",
+        "bytes": 2408,
+        "sha256": "c3af5846e78eb40b0ecdf8dce6a9952ceda77b2d433ed694fbc8f7163739e487"
+      },
+      {
         "path": "crates/chialisp-oxide-driver/src/lower/trees.rs",
-        "bytes": 16504,
-        "sha256": "a32b9b87c10fca33e094597575ca9dd3854cce9cbe98a35ae4f8d9966d5282b7"
+        "bytes": 16902,
+        "sha256": "be295c70f3da94d1650398e75524b0e9ac6a7b0f7130d2fe70ae18dccc9e4660"
       },
       {
         "path": "crates/chialisp-oxide-driver/src/main.rs",
-        "bytes": 13976,
-        "sha256": "b78533b71bfe998e0071e23520cbc51d5ba574aaac08498d7a4c315eddaca720"
+        "bytes": 14689,
+        "sha256": "32bda951cdc7c3b3fe67fab29b0a9e182d1c073c36765a6ac7a634e8859bfda8"
       },
       {
         "path": "crates/chialisp-oxide-driver/src/source_receipt.rs",
@@ -6141,8 +6216,8 @@
       },
       {
         "path": "crates/chialisp-oxide-driver/tests/acyclic_fallback.rs",
-        "bytes": 11344,
-        "sha256": "cd2a3e792dcbbe90c9f1087d32ad82bcd80c84977989c76bb7d4e748937cd912"
+        "bytes": 11347,
+        "sha256": "32b26d56d78b1dff179d573a12ac38bef705a3ac956fce4537b080f0d41f192e"
       },
       {
         "path": "crates/chialisp-oxide-driver/tests/aggregate_constants.rs",
@@ -6161,18 +6236,18 @@
       },
       {
         "path": "crates/chialisp-oxide-driver/tests/bitwise.rs",
-        "bytes": 14763,
-        "sha256": "a043fc185fd779b37b777c71849fd0ae82a26463391755b93a78a7204114ac83"
+        "bytes": 15150,
+        "sha256": "e8897fbd7934e4bfd7b37e783861db80d6da834a3c7d055e242f2d0b9b4aed7b"
       },
       {
         "path": "crates/chialisp-oxide-driver/tests/byte_equality.rs",
-        "bytes": 16357,
-        "sha256": "91d119a0f1cd0ae837bac24063b2b6c974562a6de6d8347019bc7b581e3d57d3"
+        "bytes": 17402,
+        "sha256": "daeeab78fa270fc15a77af9d0db8eb07da391917738260e9bac51d709ac28990"
       },
       {
         "path": "crates/chialisp-oxide-driver/tests/byte_ordering.rs",
-        "bytes": 18553,
-        "sha256": "59543d0d60832903fe50ce80460f2cad31c0bc8cfbb1c46048bec20e06d6f38a"
+        "bytes": 19432,
+        "sha256": "fe36fc904358e3afc6ef64a1a260e1632479bcf9a98f9d1e1279ea4d3dd78342"
       },
       {
         "path": "crates/chialisp-oxide-driver/tests/captured_closures.rs",
@@ -6208,6 +6283,11 @@
         "path": "crates/chialisp-oxide-driver/tests/empty_atoms.rs",
         "bytes": 15023,
         "sha256": "27106e8d4929a35cef5245beb41d94448f24091d49be24e8539acbb0c3fa5206"
+      },
+      {
+        "path": "crates/chialisp-oxide-driver/tests/fieldless_enums.rs",
+        "bytes": 8337,
+        "sha256": "4ff10f63ac6117fb59e244c442c4bb5e0e424315888cbd1a681b9f599bbb5cdc"
       },
       {
         "path": "crates/chialisp-oxide-driver/tests/fixed_arrays.rs",
@@ -6305,6 +6385,11 @@
         "sha256": "db8c6735e3f447d37460f3bee9eee2908c8e62aadb5bde69840688d5804dba8c"
       },
       {
+        "path": "crates/chialisp-oxide-driver/tests/fixtures/fieldless_enums.rs",
+        "bytes": 3720,
+        "sha256": "d614f96145535c8d60f4ea9915363d3e73caac6eabea474143896a3d675f7046"
+      },
+      {
         "path": "crates/chialisp-oxide-driver/tests/fixtures/floating.rs",
         "bytes": 49,
         "sha256": "f2cf4e87272bebe605bd0b0f140ec22f88e8b1c88a04337d0228288e3732fcf5"
@@ -6335,6 +6420,11 @@
         "sha256": "d6615363e2521f249d8dcce77af7cc37e2c41db3547b0102586bea49d99df87c"
       },
       {
+        "path": "crates/chialisp-oxide-driver/tests/fixtures/iterator_loop.rs",
+        "bytes": 132,
+        "sha256": "7ddb9aa70046e5992061f81369a4745fd05d897712966dcfb490579a298ced6d"
+      },
+      {
         "path": "crates/chialisp-oxide-driver/tests/fixtures/lazy_arithmetic.rs",
         "bytes": 94,
         "sha256": "769b1c2eaea7e94a78804852475b7f8cbc8035251103ab8db68690a0fdc7c9d0"
@@ -6348,6 +6438,11 @@
         "path": "crates/chialisp-oxide-driver/tests/fixtures/loops.rs",
         "bytes": 103,
         "sha256": "9189c63a22c3ddbe920914146c525ec910233697329e291e6f15da9b3ccecf37"
+      },
+      {
+        "path": "crates/chialisp-oxide-driver/tests/fixtures/loops_supported.rs",
+        "bytes": 4975,
+        "sha256": "30d6f878cbf56f3bacd1e2b88b2856c31605bc97de48006f203d126d601496ea"
       },
       {
         "path": "crates/chialisp-oxide-driver/tests/fixtures/mutable_references.rs",
@@ -6505,6 +6600,11 @@
         "sha256": "715996a4a88b7aeb130aeaf152adfd7c4f8869e4fc892f211abd1f9dfc121502"
       },
       {
+        "path": "crates/chialisp-oxide-driver/tests/fixtures/trait_calls.rs",
+        "bytes": 2725,
+        "sha256": "98b8e63606e1fafa32b33620ed777ec54c156e8c843a4f070ed3cc1acb3e3a78"
+      },
+      {
         "path": "crates/chialisp-oxide-driver/tests/fixtures/type_blowup.rs",
         "bytes": 64,
         "sha256": "c884fd56d3e89a1c8c7e56302de411b6cd9898edb98ac561be3ed23d59877c75"
@@ -6541,8 +6641,8 @@
       },
       {
         "path": "crates/chialisp-oxide-driver/tests/frontend.rs",
-        "bytes": 13240,
-        "sha256": "7ed30e69fcbebfaa47b58cdadfeb38773be40910d363513e359d9dd2ff4a101b"
+        "bytes": 13321,
+        "sha256": "c11430657d6daa86375af43682027a38e2791100334eea701ee52cca447d8975"
       },
       {
         "path": "crates/chialisp-oxide-driver/tests/hashing.rs",
@@ -6558,6 +6658,11 @@
         "path": "crates/chialisp-oxide-driver/tests/local_callables.rs",
         "bytes": 17170,
         "sha256": "16d5555456559ee05da70743d815e655facb925bf461872f602167745e96ac40"
+      },
+      {
+        "path": "crates/chialisp-oxide-driver/tests/loops_supported.rs",
+        "bytes": 6521,
+        "sha256": "abf16f91624e8e360c77b768a6cb25281c837af94e491854e306e14c977b81d4"
       },
       {
         "path": "crates/chialisp-oxide-driver/tests/named_conditions.rs",
@@ -6697,12 +6802,12 @@
       {
         "path": "crates/chialisp-oxide-driver/tests/runtime_calls.rs",
         "bytes": 14512,
-        "sha256": "66390c1986be947d140d919085bb488cda1c522ab86c798cf5de780530c6d950"
+        "sha256": "a7b163cf5f655e29ae59ce2dc35a840c84a891577a104385f18e980728c0dc45"
       },
       {
         "path": "crates/chialisp-oxide-driver/tests/shared_values.rs",
-        "bytes": 6876,
-        "sha256": "547a68c4b19c56ed37f8530d2a5a301b4b3339297c8ab362eca9bc71001867fa"
+        "bytes": 6871,
+        "sha256": "08f6757fdcfdbe4fd587558c735702b729d156aac1e1590e0009885482e7bfd6"
       },
       {
         "path": "crates/chialisp-oxide-driver/tests/shifts.rs",
@@ -6768,6 +6873,11 @@
         "path": "crates/chialisp-oxide-driver/tests/toolchain/transitive.rs",
         "bytes": 177,
         "sha256": "91c03e62f5d171ad49a1972e684675577a3f90c1e436ff0667dbd79b0e309b2e"
+      },
+      {
+        "path": "crates/chialisp-oxide-driver/tests/trait_calls.rs",
+        "bytes": 5904,
+        "sha256": "71c7718007a0bf126e24cda7315a0d1475d7639a83a5646bbfb7840fade82160"
       },
       {
         "path": "crates/chialisp-oxide-ir/Cargo.toml",
@@ -9967,7 +10077,7 @@
       {
         "path": "scripts/corpus_append.py",
         "bytes": 29279,
-        "sha256": "79f88c84f1a18d399691cc0159ca57e7ca26dc7f4258087724c2be45c2596a05"
+        "sha256": "28295c87cbb4d99e6ac7e3fd710c6115b2c5e484e29b22c7dcd5ec086ab2ff1f"
       },
       {
         "path": "scripts/corpus_compiler_transition.py",
@@ -10586,8 +10696,8 @@
       {
         "name": "chialisp-oxide-driver",
         "path": "/Users/judeallred/code/clispOx/target/debug/chialisp-oxide-driver",
-        "bytes": 8344888,
-        "sha256": "3c127aba07d25a6a1677e33bfc85266006f057cfab89f4f727e399d643914707"
+        "bytes": 8652552,
+        "sha256": "aab3ba0db6e7ac9f3afcf9d98a71001e5f4bd524963e9916ee65dea21f8e2b13"
       },
       {
         "name": "cargo-chialisp-oxide",
@@ -10617,62 +10727,62 @@
   },
   "base": [
     {
-      "path": "/Users/judeallred/code/clispOx/target/capture-tools-1/registry-base/report.json",
+      "path": "/Users/judeallred/code/clispOx/target/capture-enums-1/registry-base/report.json",
       "bytes": 674278,
       "sha256": "d2c6fc6626f7161cfc981cd52afdb763070c09edb9f22e3c07a38c3f0bfa71c8"
     },
     {
-      "path": "/Users/judeallred/code/clispOx/target/capture-tools-1/registry-base/registry-slot-protocol/index.json",
+      "path": "/Users/judeallred/code/clispOx/target/capture-enums-1/registry-base/registry-slot-protocol/index.json",
       "bytes": 21998,
       "sha256": "df627332458a71083647819a2e37c5a53070f5c32d86955c3d7b99137a017960"
     },
     {
-      "path": "/Users/judeallred/code/clispOx/target/capture-tools-1/registry-base/registry-slot-protocol/rust-off-ordinary.json",
+      "path": "/Users/judeallred/code/clispOx/target/capture-enums-1/registry-base/registry-slot-protocol/rust-off-ordinary.json",
       "bytes": 379090,
       "sha256": "03d5ab42e0e1a97de5ebe614bf8d9d7bcf5068cea6a9ba7be15aed221caeafe7"
     },
     {
-      "path": "/Users/judeallred/code/clispOx/target/capture-tools-1/registry-base/registry-slot-protocol/rust-off-adversarial.json",
+      "path": "/Users/judeallred/code/clispOx/target/capture-enums-1/registry-base/registry-slot-protocol/rust-off-adversarial.json",
       "bytes": 410640,
       "sha256": "2c5309d8eb23ee0ad4ad22e22a58de97fc5f038676db1b79f08c1c17d8c7e6dc"
     },
     {
-      "path": "/Users/judeallred/code/clispOx/target/capture-tools-1/registry-base/registry-slot-protocol/rust-on-ordinary.json",
+      "path": "/Users/judeallred/code/clispOx/target/capture-enums-1/registry-base/registry-slot-protocol/rust-on-ordinary.json",
       "bytes": 224064,
       "sha256": "4a788fe28a045dab7d6d9db2f048b3070b0733e6bc1446685be875d729d78778"
     },
     {
-      "path": "/Users/judeallred/code/clispOx/target/capture-tools-1/registry-base/registry-slot-protocol/rust-on-adversarial.json",
+      "path": "/Users/judeallred/code/clispOx/target/capture-enums-1/registry-base/registry-slot-protocol/rust-on-adversarial.json",
       "bytes": 242070,
       "sha256": "9864463080fcf13239656e63f9c1f60526d94f329c14801c9e451ce31372fc0d"
     },
     {
-      "path": "/Users/judeallred/code/clispOx/target/capture-tools-1/registry-base/registry-slot-protocol/chialisp-ordinary.json",
+      "path": "/Users/judeallred/code/clispOx/target/capture-enums-1/registry-base/registry-slot-protocol/chialisp-ordinary.json",
       "bytes": 135642,
       "sha256": "568238828b1ce611adc08107029c87b67f84ef0201de77dca92d693aefad0524"
     },
     {
-      "path": "/Users/judeallred/code/clispOx/target/capture-tools-1/registry-base/registry-slot-protocol/chialisp-adversarial.json",
+      "path": "/Users/judeallred/code/clispOx/target/capture-enums-1/registry-base/registry-slot-protocol/chialisp-adversarial.json",
       "bytes": 145976,
       "sha256": "a45cc13da13448aa545bab7a18b80d15016415a56b84e8e2910279047bd19be6"
     },
     {
-      "path": "/Users/judeallred/code/clispOx/target/capture-tools-1/registry-base/registry-slot-protocol/rue-off-ordinary.json",
+      "path": "/Users/judeallred/code/clispOx/target/capture-enums-1/registry-base/registry-slot-protocol/rue-off-ordinary.json",
       "bytes": 152501,
       "sha256": "d8a5feb2dc93842528fa5e71fddfc7b04e5fa7bb818267de8c9932b65ebc13aa"
     },
     {
-      "path": "/Users/judeallred/code/clispOx/target/capture-tools-1/registry-base/registry-slot-protocol/rue-off-adversarial.json",
+      "path": "/Users/judeallred/code/clispOx/target/capture-enums-1/registry-base/registry-slot-protocol/rue-off-adversarial.json",
       "bytes": 164379,
       "sha256": "fb348ed1f4156b4b4837f39ff3d05620b465746f65b336da0fc3b19abea1eef9"
     },
     {
-      "path": "/Users/judeallred/code/clispOx/target/capture-tools-1/registry-base/registry-slot-protocol/rue-on-ordinary.json",
+      "path": "/Users/judeallred/code/clispOx/target/capture-enums-1/registry-base/registry-slot-protocol/rue-on-ordinary.json",
       "bytes": 138208,
       "sha256": "0327053d0f29aca9d732b4cf9e954b90714bb4318ccccc17ee166b9747aed2e2"
     },
     {
-      "path": "/Users/judeallred/code/clispOx/target/capture-tools-1/registry-base/registry-slot-protocol/rue-on-adversarial.json",
+      "path": "/Users/judeallred/code/clispOx/target/capture-enums-1/registry-base/registry-slot-protocol/rue-on-adversarial.json",
       "bytes": 148806,
       "sha256": "f0d4fd797553ef400e38ecad4271be72a04eee151f6fc17a3a25ee35fd6873ae"
     }

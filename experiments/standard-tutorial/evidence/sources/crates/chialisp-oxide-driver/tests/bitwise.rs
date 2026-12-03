@@ -382,22 +382,34 @@ fn all_primitive_words_booleans_and_masks_match_native_and_independent_chialisp(
 }
 
 #[test]
-fn user_operator_traits_are_not_mistaken_for_primitive_mir() {
-    for source in [
-        "#[repr(transparent)] pub struct Word(pub u8); impl std::ops::BitAnd for Word {type Output=Self; fn bitand(self,rhs:Self)->Self {Word(self.0^rhs.0)}} #[chialisp_oxide::puzzle] pub fn puzzle(a:Word,b:Word)->Word {a&b}",
-        "#[repr(transparent)] pub struct Word(pub u8); impl std::ops::Not for Word {type Output=Self; fn not(self)->Self {self}} #[chialisp_oxide::puzzle] pub fn puzzle(a:Word)->Word {!a}",
+fn user_operator_traits_run_their_own_bodies_not_primitive_mir() {
+    // `&` is implemented as XOR and `!` as the identity. The compiled program
+    // must follow those bodies: 6 & 3 is 5 here, not 2, and !6 is 6.
+    for (source, solution, wanted) in [
+        (
+            "#[derive(Clone,Copy)] #[repr(transparent)] pub struct Word(pub u8); impl std::ops::BitAnd for Word {type Output=Self; fn bitand(self,rhs:Self)->Self {Word(self.0^rhs.0)}} #[chialisp_oxide::puzzle] pub fn puzzle(a:Word,b:Word)->Word {a&b}",
+            "(6 3)",
+            "5",
+        ),
+        (
+            "#[derive(Clone,Copy)] #[repr(transparent)] pub struct Word(pub u8); impl std::ops::Not for Word {type Output=Self; fn not(self)->Self {self}} #[chialisp_oxide::puzzle] pub fn puzzle(a:Word)->Word {!a}",
+            "(6)",
+            "6",
+        ),
     ] {
         let fixture = Fixture::new();
         fixture.source(source);
         success(fixture.cargo(false));
-        let output = fixture.cargo(true);
-        assert!(!output.status.success());
-        let error = String::from_utf8_lossy(&output.stderr);
-        assert!(
-            error.contains("generic call") || error.contains("unsupported"),
-            "{error}"
-        );
-        assert!(!error.contains("internal compiler error"), "{error}");
-        assert!(fixture.exports().is_empty());
+        success(fixture.cargo(true));
+        let programs = fixture.exports();
+        assert_eq!(programs.len(), 1);
+        for optimize in [false, true] {
+            let code = chialisp_oxide_ir::compile(&programs[0], optimize).unwrap();
+            assert_eq!(
+                vm::execute(&code, solution, 1_000_000).unwrap().outcome,
+                expected(wanted),
+                "{optimize}/{source}"
+            );
+        }
     }
 }

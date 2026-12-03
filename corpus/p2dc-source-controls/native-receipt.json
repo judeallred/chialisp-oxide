@@ -3,7 +3,7 @@
   "protocol": "chialisp-oxide-p2dc-controls-native/v1",
   "status": "native_phase_passed_before_LAST_host_build",
   "source_root": "/Users/judeallred/code/clispOx",
-  "package_root": "/Users/judeallred/code/clispOx/target/capture-tools-1/p2dc-package",
+  "package_root": "/Users/judeallred/code/clispOx/target/capture-enums-1/p2dc-package",
   "toolchain": "nightly-2026-07-14",
   "source_window": {
     "authoring": {
@@ -1727,11 +1727,11 @@
       },
       {
         "path": "crates/chialisp-oxide-driver/src/help.rs",
-        "sha256": "bb458db309ee051eafa19a1a981b0c0613111a11949fc9b9c5c6d526d048f148"
+        "sha256": "525d2b0fa156d13afe3bb9cc0196f8ae41b1552d152982e840634c656b3e3ee1"
       },
       {
         "path": "crates/chialisp-oxide-driver/src/lower.rs",
-        "sha256": "3f54addf4336a11293784c49fb7e3b4c1687bb822f4e9c8c4df53e27bd29ad20"
+        "sha256": "66c72c81ef9231df1a2bec3e0fb27e845604b609f2bc02b4f845a3678b45174c"
       },
       {
         "path": "crates/chialisp-oxide-driver/src/lower/applying.rs",
@@ -1743,7 +1743,7 @@
       },
       {
         "path": "crates/chialisp-oxide-driver/src/lower/byte_comparison.rs",
-        "sha256": "f5b31da343d7742b2def8705d9be62fb61d00337861248d7d4ed4a55b4fd621d"
+        "sha256": "f2cf4cad38fd25f06d070b1769b14d98458cfd2c2f8cdccbd0091d4417181729"
       },
       {
         "path": "crates/chialisp-oxide-driver/src/lower/callables.rs",
@@ -1790,6 +1790,10 @@
         "sha256": "98960b579554be3cc7720f0a8b88fb32fa5802b7888c75e053643c546cbfae82"
       },
       {
+        "path": "crates/chialisp-oxide-driver/src/lower/enums.rs",
+        "sha256": "5fe504c2858ad7977254b5777bd7d4442da464fdcccebd2b87b3e2390ae1b60b"
+      },
+      {
         "path": "crates/chialisp-oxide-driver/src/lower/hashing/canonical/body.rs",
         "sha256": "72f282b1a6a15f18f62830bb4126d5f128dd34c2942b6f6c3f617bb05c228b10"
       },
@@ -1818,6 +1822,10 @@
         "sha256": "2f00bd2486db907c549482db7cfe1ac85d6115e245e55fe692109aca66d87c1c"
       },
       {
+        "path": "crates/chialisp-oxide-driver/src/lower/loops.rs",
+        "sha256": "f9df770a42e839c317bd0a592b43968a161ea0dc6ba294544d2b79d411840115"
+      },
+      {
         "path": "crates/chialisp-oxide-driver/src/lower/newtypes.rs",
         "sha256": "34fc0e368ddd80f22c0b3b473f538cb7e7f56f6d5769cdab7f8f30544b63760d"
       },
@@ -1830,8 +1838,12 @@
         "sha256": "12140fd8658b8730192df11a40328d4e7dcbeec55f2b15546cfc53569a285508"
       },
       {
+        "path": "crates/chialisp-oxide-driver/src/lower/ranges.rs",
+        "sha256": "408c58e61cbf4bbaf08bd82b3e1c45110ead519c8b758ac647c0d187db5ad47e"
+      },
+      {
         "path": "crates/chialisp-oxide-driver/src/lower/runtime.rs",
-        "sha256": "38029107eac0264393b6852648e14a46421b08b324170b34a79a701665b70ead"
+        "sha256": "ad6224f75a861a6bd3136cda367cae6b9d7b78d2f36ba57544c868876f06a47d"
       },
       {
         "path": "crates/chialisp-oxide-driver/src/lower/shift_guards.rs",
@@ -1846,12 +1858,16 @@
         "sha256": "acc01960e203842017db49a5a7aaee760002ccc12e8cba5a0e08fe8a6cd2be46"
       },
       {
+        "path": "crates/chialisp-oxide-driver/src/lower/trait_calls.rs",
+        "sha256": "c3af5846e78eb40b0ecdf8dce6a9952ceda77b2d433ed694fbc8f7163739e487"
+      },
+      {
         "path": "crates/chialisp-oxide-driver/src/lower/trees.rs",
-        "sha256": "a32b9b87c10fca33e094597575ca9dd3854cce9cbe98a35ae4f8d9966d5282b7"
+        "sha256": "be295c70f3da94d1650398e75524b0e9ac6a7b0f7130d2fe70ae18dccc9e4660"
       },
       {
         "path": "crates/chialisp-oxide-driver/src/main.rs",
-        "sha256": "b78533b71bfe998e0071e23520cbc51d5ba574aaac08498d7a4c315eddaca720"
+        "sha256": "32bda951cdc7c3b3fe67fab29b0a9e182d1c073c36765a6ac7a634e8859bfda8"
       },
       {
         "path": "crates/chialisp-oxide-driver/src/source_receipt.rs",
@@ -1875,7 +1891,7 @@
       },
       {
         "path": "crates/chialisp-oxide-driver/tests/acyclic_fallback.rs",
-        "sha256": "cd2a3e792dcbbe90c9f1087d32ad82bcd80c84977989c76bb7d4e748937cd912"
+        "sha256": "32b26d56d78b1dff179d573a12ac38bef705a3ac956fce4537b080f0d41f192e"
       },
       {
         "path": "crates/chialisp-oxide-driver/tests/aggregate_constants.rs",
@@ -1891,15 +1907,15 @@
       },
       {
         "path": "crates/chialisp-oxide-driver/tests/bitwise.rs",
-        "sha256": "a043fc185fd779b37b777c71849fd0ae82a26463391755b93a78a7204114ac83"
+        "sha256": "e8897fbd7934e4bfd7b37e783861db80d6da834a3c7d055e242f2d0b9b4aed7b"
       },
       {
         "path": "crates/chialisp-oxide-driver/tests/byte_equality.rs",
-        "sha256": "91d119a0f1cd0ae837bac24063b2b6c974562a6de6d8347019bc7b581e3d57d3"
+        "sha256": "daeeab78fa270fc15a77af9d0db8eb07da391917738260e9bac51d709ac28990"
       },
       {
         "path": "crates/chialisp-oxide-driver/tests/byte_ordering.rs",
-        "sha256": "59543d0d60832903fe50ce80460f2cad31c0bc8cfbb1c46048bec20e06d6f38a"
+        "sha256": "fe36fc904358e3afc6ef64a1a260e1632479bcf9a98f9d1e1279ea4d3dd78342"
       },
       {
         "path": "crates/chialisp-oxide-driver/tests/captured_closures.rs",
@@ -1928,6 +1944,10 @@
       {
         "path": "crates/chialisp-oxide-driver/tests/empty_atoms.rs",
         "sha256": "27106e8d4929a35cef5245beb41d94448f24091d49be24e8539acbb0c3fa5206"
+      },
+      {
+        "path": "crates/chialisp-oxide-driver/tests/fieldless_enums.rs",
+        "sha256": "4ff10f63ac6117fb59e244c442c4bb5e0e424315888cbd1a681b9f599bbb5cdc"
       },
       {
         "path": "crates/chialisp-oxide-driver/tests/fixed_arrays.rs",
@@ -1986,6 +2006,10 @@
         "sha256": "db8c6735e3f447d37460f3bee9eee2908c8e62aadb5bde69840688d5804dba8c"
       },
       {
+        "path": "crates/chialisp-oxide-driver/tests/fixtures/fieldless_enums.rs",
+        "sha256": "d614f96145535c8d60f4ea9915363d3e73caac6eabea474143896a3d675f7046"
+      },
+      {
         "path": "crates/chialisp-oxide-driver/tests/fixtures/floating.rs",
         "sha256": "f2cf4e87272bebe605bd0b0f140ec22f88e8b1c88a04337d0228288e3732fcf5"
       },
@@ -2010,6 +2034,10 @@
         "sha256": "d6615363e2521f249d8dcce77af7cc37e2c41db3547b0102586bea49d99df87c"
       },
       {
+        "path": "crates/chialisp-oxide-driver/tests/fixtures/iterator_loop.rs",
+        "sha256": "7ddb9aa70046e5992061f81369a4745fd05d897712966dcfb490579a298ced6d"
+      },
+      {
         "path": "crates/chialisp-oxide-driver/tests/fixtures/lazy_arithmetic.rs",
         "sha256": "769b1c2eaea7e94a78804852475b7f8cbc8035251103ab8db68690a0fdc7c9d0"
       },
@@ -2020,6 +2048,10 @@
       {
         "path": "crates/chialisp-oxide-driver/tests/fixtures/loops.rs",
         "sha256": "9189c63a22c3ddbe920914146c525ec910233697329e291e6f15da9b3ccecf37"
+      },
+      {
+        "path": "crates/chialisp-oxide-driver/tests/fixtures/loops_supported.rs",
+        "sha256": "30d6f878cbf56f3bacd1e2b88b2856c31605bc97de48006f203d126d601496ea"
       },
       {
         "path": "crates/chialisp-oxide-driver/tests/fixtures/mutable_references.rs",
@@ -2146,6 +2178,10 @@
         "sha256": "715996a4a88b7aeb130aeaf152adfd7c4f8869e4fc892f211abd1f9dfc121502"
       },
       {
+        "path": "crates/chialisp-oxide-driver/tests/fixtures/trait_calls.rs",
+        "sha256": "98b8e63606e1fafa32b33620ed777ec54c156e8c843a4f070ed3cc1acb3e3a78"
+      },
+      {
         "path": "crates/chialisp-oxide-driver/tests/fixtures/type_blowup.rs",
         "sha256": "c884fd56d3e89a1c8c7e56302de411b6cd9898edb98ac561be3ed23d59877c75"
       },
@@ -2175,7 +2211,7 @@
       },
       {
         "path": "crates/chialisp-oxide-driver/tests/frontend.rs",
-        "sha256": "7ed30e69fcbebfaa47b58cdadfeb38773be40910d363513e359d9dd2ff4a101b"
+        "sha256": "c11430657d6daa86375af43682027a38e2791100334eea701ee52cca447d8975"
       },
       {
         "path": "crates/chialisp-oxide-driver/tests/hashing.rs",
@@ -2188,6 +2224,10 @@
       {
         "path": "crates/chialisp-oxide-driver/tests/local_callables.rs",
         "sha256": "16d5555456559ee05da70743d815e655facb925bf461872f602167745e96ac40"
+      },
+      {
+        "path": "crates/chialisp-oxide-driver/tests/loops_supported.rs",
+        "sha256": "abf16f91624e8e360c77b768a6cb25281c837af94e491854e306e14c977b81d4"
       },
       {
         "path": "crates/chialisp-oxide-driver/tests/named_conditions.rs",
@@ -2271,11 +2311,11 @@
       },
       {
         "path": "crates/chialisp-oxide-driver/tests/runtime_calls.rs",
-        "sha256": "66390c1986be947d140d919085bb488cda1c522ab86c798cf5de780530c6d950"
+        "sha256": "a7b163cf5f655e29ae59ce2dc35a840c84a891577a104385f18e980728c0dc45"
       },
       {
         "path": "crates/chialisp-oxide-driver/tests/shared_values.rs",
-        "sha256": "547a68c4b19c56ed37f8530d2a5a301b4b3339297c8ab362eca9bc71001867fa"
+        "sha256": "08f6757fdcfdbe4fd587558c735702b729d156aac1e1590e0009885482e7bfd6"
       },
       {
         "path": "crates/chialisp-oxide-driver/tests/shifts.rs",
@@ -2328,6 +2368,10 @@
       {
         "path": "crates/chialisp-oxide-driver/tests/toolchain/transitive.rs",
         "sha256": "91c03e62f5d171ad49a1972e684675577a3f90c1e436ff0667dbd79b0e309b2e"
+      },
+      {
+        "path": "crates/chialisp-oxide-driver/tests/trait_calls.rs",
+        "sha256": "71c7718007a0bf126e24cda7315a0d1475d7639a83a5646bbfb7840fade82160"
       },
       {
         "path": "crates/chialisp-oxide-ir/Cargo.toml",
@@ -4246,7 +4290,7 @@
       "cargo",
       "test",
       "--manifest-path",
-      "/Users/judeallred/code/clispOx/target/capture-tools-1/p2dc-package/Cargo.toml",
+      "/Users/judeallred/code/clispOx/target/capture-enums-1/p2dc-package/Cargo.toml",
       "--locked",
       "--offline",
       "--",
@@ -4256,7 +4300,7 @@
     "native_test_groups": 1,
     "native_policy_observations": 3,
     "log": "native.log",
-    "log_sha256": "5e53d844f16b5676bd7b1284767bb853c84cdb1daffc62f90fa73cfe891f6988"
+    "log_sha256": "9521b5d2f61b9f4aafb08c8cb0417cac7c2c073d03a9d6064dedad4201634c17"
   },
   "commands": [
     {
@@ -4268,7 +4312,7 @@
         "generate-lockfile",
         "--offline",
         "--manifest-path",
-        "/Users/judeallred/code/clispOx/target/capture-tools-1/p2dc-package/Cargo.toml"
+        "/Users/judeallred/code/clispOx/target/capture-enums-1/p2dc-package/Cargo.toml"
       ],
       "exit_code": 0,
       "log_sha256": "f8e91b04bb5b8b8e3de766feafe7f96294246a853535a611462363e8dbf725db"
@@ -4281,7 +4325,7 @@
         "cargo",
         "fmt",
         "--manifest-path",
-        "/Users/judeallred/code/clispOx/target/capture-tools-1/p2dc-package/Cargo.toml",
+        "/Users/judeallred/code/clispOx/target/capture-enums-1/p2dc-package/Cargo.toml",
         "--all",
         "--check"
       ],
@@ -4296,12 +4340,12 @@
         "cargo",
         "check",
         "--manifest-path",
-        "/Users/judeallred/code/clispOx/target/capture-tools-1/p2dc-package/Cargo.toml",
+        "/Users/judeallred/code/clispOx/target/capture-enums-1/p2dc-package/Cargo.toml",
         "--locked",
         "--offline"
       ],
       "exit_code": 0,
-      "log_sha256": "e68a78e7eb332726d23dc9b21ea60480a5114a6424c7342d778e97607d9c9d2e"
+      "log_sha256": "de3026c5d1457071a2f1776a4c5b93a8b50f43db2b2c77f067bd46c1b2b8e1e2"
     },
     {
       "argv": [
@@ -4311,14 +4355,14 @@
         "cargo",
         "test",
         "--manifest-path",
-        "/Users/judeallred/code/clispOx/target/capture-tools-1/p2dc-package/Cargo.toml",
+        "/Users/judeallred/code/clispOx/target/capture-enums-1/p2dc-package/Cargo.toml",
         "--locked",
         "--offline",
         "--",
         "--nocapture"
       ],
       "exit_code": 0,
-      "log_sha256": "5e53d844f16b5676bd7b1284767bb853c84cdb1daffc62f90fa73cfe891f6988"
+      "log_sha256": "9521b5d2f61b9f4aafb08c8cb0417cac7c2c073d03a9d6064dedad4201634c17"
     },
     {
       "argv": [
@@ -4328,7 +4372,7 @@
         "cargo",
         "clippy",
         "--manifest-path",
-        "/Users/judeallred/code/clispOx/target/capture-tools-1/p2dc-package/Cargo.toml",
+        "/Users/judeallred/code/clispOx/target/capture-enums-1/p2dc-package/Cargo.toml",
         "--locked",
         "--offline",
         "--all-targets",
@@ -4337,7 +4381,7 @@
         "warnings"
       ],
       "exit_code": 0,
-      "log_sha256": "311fdb98f28cba857d4124914d5e12c252b05843d7b6b9c9b15ee16445e07966"
+      "log_sha256": "e389b7fab0e4260730cc1e9099d6af86305971adcce2dbded344c23ca8dcfcaf"
     }
   ]
 }

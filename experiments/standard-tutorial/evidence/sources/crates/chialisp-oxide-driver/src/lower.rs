@@ -23,15 +23,19 @@ mod closures;
 mod cons;
 mod constants;
 mod empty_atoms;
+mod enums;
 mod hashing;
 mod integer_casts;
+mod loops;
 mod newtypes;
 mod optional;
 mod owned;
+mod ranges;
 mod runtime;
 mod shift_guards;
 mod structs;
 mod totality;
+mod trait_calls;
 mod trees;
 
 pub struct Lowerer<'tcx> {
@@ -46,6 +50,8 @@ pub struct Lowerer<'tcx> {
     shift_plans: RefCell<HashMap<(usize, BasicBlock), Option<shift_guards::Plan<'tcx>>>>,
     array_plans: RefCell<HashMap<usize, std::rc::Rc<arrays::Plan>>>,
     callable_ids: RefCell<HashMap<DefId, usize>>,
+    loop_infos: RefCell<HashMap<DefId, std::rc::Rc<loops::LoopInfo>>>,
+    loop_table: RefCell<loops::LoopTable>,
     callable_signature_active: Cell<bool>,
     /// Set while lowering the inside of an array or ADT, where a shared
     /// reference to a plain value is not admitted.
@@ -261,6 +267,8 @@ impl<'tcx> Lowerer<'tcx> {
             shift_plans: RefCell::new(HashMap::new()),
             array_plans: RefCell::new(HashMap::new()),
             callable_ids: RefCell::new(HashMap::new()),
+            loop_infos: RefCell::new(HashMap::new()),
+            loop_table: RefCell::new(loops::LoopTable::default()),
             callable_signature_active: Cell::new(false),
             plain_reference_closed: Cell::new(false),
             zero_closures: RefCell::new(HashMap::new()),
@@ -517,6 +525,19 @@ impl<'tcx> Lowerer<'tcx> {
                 }
             }
             ty::Adt(..) => {
+                if self.fieldless_enum(ty).is_some() {
+                    return Ok((enums::WIRE, 1));
+                }
+                if let Some(item) = self.range_item(ty) {
+                    // A standard integer range is the pair (start, end).
+                    let (item, nodes) = self.lower_type(item, span, depth + 1)?;
+                    return Ok((
+                        Type::Tuple {
+                            items: vec![item.clone(), item],
+                        },
+                        nodes * 2 + 1,
+                    ));
+                }
                 if let Some(shape) = self.optional_shape(ty, span)? {
                     let (item, nodes) = self.lower_type(shape.item, span, depth + 1)?;
                     if matches!(item, Type::Callable { .. }) { return Err(self.error(span, "callable values cannot be stored in Option")); }
@@ -765,8 +786,13 @@ impl<'tcx> Lowerer<'tcx> {
                 }
                 TerminatorKind::SwitchInt { discr, targets } => {
                     let value = self.operand(body, discr, &locals, span)?;
-                    let tree = self.boolean_discriminant(body, discr, &locals, span)?;
-                    let ty = if tree.is_some() {
+                    let variant = self.enum_discriminant_local(body, discr);
+                    let tree = if variant {
+                        None
+                    } else {
+                        self.boolean_discriminant(body, discr, &locals, span)?
+                    };
+                    let ty = if tree.is_some() || variant {
                         Type::Int {
                             bits: 8,
                             signed: false,
@@ -856,6 +882,8 @@ impl<'tcx> Lowerer<'tcx> {
                             self.legacy_error(span, "indirect function calls are unsupported")
                         );
                     };
+                    let resolved = self.resolved_trait_callee(body, fn_ty);
+                    let id = &resolved.unwrap_or(*id);
                     let name = self.tcx.def_path_str(*id);
                     if self.panic_function(*id) {
                         Expr::Reject {
@@ -909,10 +937,11 @@ impl<'tcx> Lowerer<'tcx> {
                             patterns,
                         )?
                     } else {
-                        if generic_args
-                            .skip_binder()
-                            .iter()
-                            .any(|argument| argument.as_region().is_none())
+                        if resolved.is_none()
+                            && generic_args
+                                .skip_binder()
+                                .iter()
+                                .any(|argument| argument.as_region().is_none())
                         {
                             return Err(self.legacy_error(
                                 span,
@@ -1384,7 +1413,16 @@ impl<'tcx> Lowerer<'tcx> {
             }
             Rvalue::BinaryOp(op, operands) => {
                 let (left, right) = &**operands;
-                let left_ty = self.ty(left.ty(&body.local_decls, self.tcx), span)?;
+                // A derived `==` on a fieldless enum compares the two
+                // discriminant temporaries, which hold variant indices.
+                let left_ty = if matches!(op, BinOp::Eq | BinOp::Ne)
+                    && self.enum_discriminant_local(body, left)
+                    && self.enum_discriminant_local(body, right)
+                {
+                    enums::WIRE
+                } else {
+                    self.ty(left.ty(&body.local_decls, self.tcx), span)?
+                };
                 if left_ty.contains_callable() {
                     return Err(self.error(
                         span,
@@ -1484,6 +1522,12 @@ impl<'tcx> Lowerer<'tcx> {
                     AggregateKind::Array(_) => Ok(Expr::Tuple { items }),
                     AggregateKind::Adt(id, variant, args, _, _) => {
                         let rust_ty = Ty::new_adt(self.tcx, self.tcx.adt_def(*id), args);
+                        if self.fieldless_enum(rust_ty).is_some() && items.is_empty() {
+                            return self.scalar(variant.as_u32() as u128, &enums::WIRE, span);
+                        }
+                        if self.range_item(rust_ty).is_some() && items.len() == 2 {
+                            return Ok(Expr::Tuple { items });
+                        }
                         if let Some(shape) = self.optional_shape(rust_ty, span)? {
                             self.ty(rust_ty, span)?;
                             return if *variant == shape.none && items.is_empty() {

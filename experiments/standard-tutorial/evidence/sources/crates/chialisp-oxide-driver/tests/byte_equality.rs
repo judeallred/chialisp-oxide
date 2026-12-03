@@ -337,16 +337,6 @@ fn unsupported_dispatches_never_inherit_byte_equality_from_erased_types() {
             "256",
         ),
         (
-            "custom",
-            "#[repr(transparent)] pub struct Bytes(pub [u8;2]); impl PartialEq for Bytes {fn eq(&self,_:&Self)->bool {false} fn ne(&self,_:&Self)->bool {false}} #[chialisp_oxide::puzzle] pub fn puzzle(a:Bytes,b:Bytes)->bool {a!=b}",
-            "custom PartialEq",
-        ),
-        (
-            "derived",
-            "#[derive(PartialEq)] #[repr(transparent)] pub struct Bytes(pub [u8;2]); #[chialisp_oxide::puzzle] pub fn puzzle(a:Bytes,b:Bytes)->bool {a==b}",
-            "custom PartialEq",
-        ),
-        (
             "custom_refs",
             "#[repr(transparent)] pub struct Bytes(pub [u8;2]); impl PartialEq for Bytes {fn eq(&self,_:&Self)->bool {false}} #[chialisp_oxide::puzzle] pub fn puzzle(a:Bytes,b:Bytes)->bool {&a==&b}",
             "custom PartialEq",
@@ -365,5 +355,42 @@ fn unsupported_dispatches_never_inherit_byte_equality_from_erased_types() {
         let error = String::from_utf8_lossy(&output.stderr);
         assert!(error.contains(diagnostic), "{name}: {error}");
         assert!(fixture.exports().is_empty(), "{name}");
+    }
+}
+
+#[test]
+fn local_partial_eq_implementations_run_their_own_bodies() {
+    // A hand-written `eq`/`ne` pair that always answers false, and a derived
+    // structural `eq`. Neither may silently become a byte comparison.
+    for (name, source, cases) in [
+        (
+            "custom",
+            "#[repr(transparent)] pub struct Bytes(pub [u8;2]); impl PartialEq for Bytes {fn eq(&self,_:&Self)->bool {false} fn ne(&self,_:&Self)->bool {false}} #[chialisp_oxide::puzzle] pub fn puzzle(a:Bytes,b:Bytes)->(bool,bool) {(a!=b,a==b)}",
+            [
+                ("(0x0102 0x0102)", "(() ())"),
+                ("(0x0102 0x0103)", "(() ())"),
+            ],
+        ),
+        (
+            "derived",
+            "#[derive(PartialEq)] #[repr(transparent)] pub struct Bytes(pub [u8;2]); #[chialisp_oxide::puzzle] pub fn puzzle(a:Bytes,b:Bytes)->(bool,bool) {(a==b,!(a==b))}",
+            [("(0x0102 0x0102)", "(1 ())"), ("(0x0102 0x0103)", "(() 1)")],
+        ),
+    ] {
+        let fixture = Fixture::new();
+        fixture.source(source);
+        success(fixture.cargo(true));
+        let programs = fixture.exports();
+        assert_eq!(programs.len(), 1, "{name}");
+        for optimize in [false, true] {
+            let code = chialisp_oxide_ir::compile(&programs[0], optimize).unwrap();
+            for (solution, wanted) in cases {
+                assert_eq!(
+                    vm::execute(&code, solution, 1_000_000).unwrap().outcome,
+                    expected(wanted),
+                    "{name}/{optimize}/{solution}"
+                );
+            }
+        }
     }
 }

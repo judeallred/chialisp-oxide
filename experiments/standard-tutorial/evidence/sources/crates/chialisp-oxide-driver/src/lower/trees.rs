@@ -52,7 +52,7 @@ impl<'tcx> Lowerer<'tcx> {
         if self.optional_shape(rust_ty, span)?.is_some() {
             return Ok(None);
         }
-        if !definition.is_enum() {
+        if !definition.is_enum() || self.fieldless_enum(rust_ty).is_some() {
             return Ok(None);
         }
         let invalid = || {
@@ -157,6 +157,9 @@ impl<'tcx> Lowerer<'tcx> {
                 !inside && self.plain_referent(*inner, span, depth + 1, false)
             }
             ty::Adt(..) => {
+                if self.fieldless_enum(current).is_some() {
+                    return true;
+                }
                 if let Ok(Some(fields)) = self.named_struct_fields(current, span) {
                     fields
                         .iter()
@@ -384,6 +387,13 @@ impl<'tcx> Lowerer<'tcx> {
     ) -> Result<Expr, String> {
         if let Some(value) = self.optional_discriminant_value(body, place, locals, span)? {
             return Ok(value);
+        }
+        // A fieldless enum's value is its variant index.
+        if self
+            .fieldless_enum(place.ty(&body.local_decls, self.tcx).ty)
+            .is_some()
+        {
+            return self.place(body, place, locals, span);
         }
         let shape = self
             .tree_shape(place.ty(&body.local_decls, self.tcx).ty, span)?

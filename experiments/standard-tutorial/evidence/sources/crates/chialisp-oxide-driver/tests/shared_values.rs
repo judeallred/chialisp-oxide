@@ -134,14 +134,14 @@ fn mutable_references_and_formatted_messages_remain_rejected_with_advice() {
             "placeholders",
         ),
         (
-            "for loop",
-            "#[chialisp_oxide::puzzle] pub fn puzzle(x:u64)->u64{let mut t=x;for i in 0..3u64{t+=i;}t}",
-            "`for` loops are not supported yet",
+            "array iterator",
+            "#[chialisp_oxide::puzzle] pub fn puzzle(a:[u64;3])->u64{let mut t=0;for x in a{t+=x;}t}",
+            "integer ranges",
         ),
         (
-            "user enum",
-            "pub enum Side{Left,Right} #[chialisp_oxide::puzzle] pub fn puzzle(x:u64)->u64{let s=if x==0{Side::Left}else{Side::Right};match s{Side::Left=>1,Side::Right=>2}}",
-            "enums are not supported yet",
+            "enum carrying data",
+            "pub enum Action{Pay(u64),Stop} #[chialisp_oxide::puzzle] pub fn puzzle(x:u64)->u64{let a=if x==0{Action::Stop}else{Action::Pay(x)};match a{Action::Pay(v)=>v,Action::Stop=>0}}",
+            "carry no data",
         ),
     ] {
         let fixture = Fixture::with_sdk_alias("chialisp_oxide");

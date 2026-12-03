@@ -204,8 +204,8 @@ fn fallback_does_not_hide_unsupported_helpers_or_existing_table_limits() {
             "external call",
         ),
         (
-            "#[chialisp_oxide::puzzle] pub fn bad(value:u8)->u8 {let _checked=dag7(value);let mut next=value;while next<9 {next+=1;}next}",
-            "loops are unsupported",
+            "#[chialisp_oxide::puzzle] pub fn bad(value:u8)->u8 {let _checked=dag7(value);let mut next=value;for step in [1u8,2u8] {next+=step;}next}",
+            "generic call",
         ),
     ] {
         let fixture = Fixture::new();
