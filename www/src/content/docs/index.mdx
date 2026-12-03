@@ -106,9 +106,9 @@ Coming from another chain? See the tracks for
 
 ## What does not work yet
 
-- Only a subset of Rust compiles: loops, general enums, traits, generics and
-  other crates' code are rejected inside a puzzle. Start with
-  [what works today](/chialisp-oxide/reference/supported-rust/) and the
+- Only a subset of Rust compiles: enums that carry data, iterators other than
+  integer ranges, generics and other crates' code are rejected inside a puzzle.
+  Start with [what works today](/chialisp-oxide/reference/supported-rust/) and the
   [Chialisp functionality map](/chialisp-oxide/reference/chialisp-functionality/).
 - There is no compiler-correctness proof and no security audit. The evidence is
   differential testing and simulator spends; formal models are labeled

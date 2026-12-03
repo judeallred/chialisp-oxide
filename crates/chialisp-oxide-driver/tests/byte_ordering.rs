@@ -367,10 +367,6 @@ fn custom_partial_ordering_and_nonbyte_types_never_inherit_lexical_semantics() {
     impl PartialOrd for Bytes {fn partial_cmp(&self,_:&Self)->Option<std::cmp::Ordering> {None} fn lt(&self,_:&Self)->bool {true} fn le(&self,_:&Self)->bool {false} fn gt(&self,_:&Self)->bool {true} fn ge(&self,_:&Self)->bool {false}}
     "#;
     let cases=[
-        ("custom_lt",format!("{custom} #[chialisp_oxide::puzzle] pub fn puzzle(a:Bytes,b:Bytes)->bool {{a<b}}"),"custom PartialOrd"),
-        ("custom_le",format!("{custom} #[chialisp_oxide::puzzle] pub fn puzzle(a:Bytes,b:Bytes)->bool {{a<=b}}"),"custom PartialOrd"),
-        ("custom_gt",format!("{custom} #[chialisp_oxide::puzzle] pub fn puzzle(a:Bytes,b:Bytes)->bool {{a>b}}"),"custom PartialOrd"),
-        ("custom_ge",format!("{custom} #[chialisp_oxide::puzzle] pub fn puzzle(a:Bytes,b:Bytes)->bool {{a>=b}}"),"custom PartialOrd"),
         ("custom_refs",format!("{custom} #[chialisp_oxide::puzzle] pub fn puzzle(a:Bytes,b:Bytes)->bool {{&a<&b}}"),"custom PartialOrd"),
         ("derived","#[derive(PartialEq,PartialOrd)] #[repr(transparent)] pub struct Bytes(pub [u8;2]); #[chialisp_oxide::puzzle] pub fn puzzle(a:Bytes,b:Bytes)->bool {a<b}".into(),"custom PartialOrd"),
         ("asymmetric","#[repr(transparent)] pub struct Bytes(pub [u8;2]); impl PartialEq<Bytes> for [u8] {fn eq(&self,_:&Bytes)->bool {true}} impl PartialOrd<Bytes> for [u8] {fn partial_cmp(&self,_:&Bytes)->Option<std::cmp::Ordering>{None}} #[chialisp_oxide::puzzle] pub fn puzzle(a:&[u8],b:Bytes)->bool {*a<b}".into(),"custom PartialOrd"),
@@ -393,5 +389,31 @@ fn custom_partial_ordering_and_nonbyte_types_never_inherit_lexical_semantics() {
             "{name}: {errors}"
         );
         assert!(fixture.exports().is_empty(), "{name}");
+    }
+}
+
+#[test]
+fn local_partial_ord_overrides_run_their_own_bodies() {
+    // Every operator is overridden with a constant that disagrees with byte
+    // order: `<` and `>` are always true, `<=` and `>=` always false.
+    let source = r#"#[repr(transparent)] pub struct Bytes(pub [u8;2]);
+    impl PartialEq for Bytes {fn eq(&self,_:&Self)->bool {true}}
+    impl PartialOrd for Bytes {fn partial_cmp(&self,_:&Self)->Option<std::cmp::Ordering> {None} fn lt(&self,_:&Self)->bool {true} fn le(&self,_:&Self)->bool {false} fn gt(&self,_:&Self)->bool {true} fn ge(&self,_:&Self)->bool {false}}
+    #[derive(Clone,Copy)] #[repr(transparent)] pub struct Raw(pub [u8;2]);
+    #[chialisp_oxide::puzzle] pub fn puzzle(a:Raw,b:Raw)->(bool,bool,bool,bool) {(Bytes(a.0)<Bytes(b.0),Bytes(a.0)<=Bytes(b.0),Bytes(a.0)>Bytes(b.0),Bytes(a.0)>=Bytes(b.0))}"#;
+    let fixture = Fixture::new();
+    fixture.source(source);
+    success(fixture.cargo(true));
+    let programs = fixture.exports();
+    assert_eq!(programs.len(), 1);
+    for optimize in [false, true] {
+        let code = chialisp_oxide_ir::compile(&programs[0], optimize).unwrap();
+        for solution in ["(0x0001 0x0002)", "(0x0002 0x0001)", "(0x0001 0x0001)"] {
+            assert_eq!(
+                vm::execute(&code, solution, 1_000_000).unwrap().outcome,
+                expected("(1 () 1 ())"),
+                "{optimize}/{solution}"
+            );
+        }
     }
 }

@@ -106,10 +106,12 @@ on chain, so this gap matters and is the main compiler work ahead.
 ## What does not work yet
 
 - Only a subset of Rust compiles to CLVM: fixed-width integers, `bool`, byte
-  arrays, tuples, simple structs, `Option`, `if`/`match`, helper functions and
-  recursion. Loops, general enums, traits, generics, `Vec` and other crates'
-  code are rejected inside a puzzle. Code outside your annotated functions can
-  use all of Rust. See [supported Rust](https://judeallred.github.io/chialisp-oxide/reference/supported-rust/).
+  arrays, tuples, simple structs, data-free enums, `Option`, `if`/`match`,
+  `while`/`loop`/`for` over integer ranges, helper functions, recursion and
+  trait methods on your own concrete types. Enums that carry data, iterators,
+  generics, `Vec` and other crates' code are rejected inside a puzzle. Code
+  outside your annotated functions can use all of Rust. See
+  [supported Rust](https://judeallred.github.io/chialisp-oxide/reference/supported-rust/).
 - There is no compiler-correctness proof and no security audit. The evidence
   is differential testing: 52 puzzles are run against independently compiled
   Chialisp and Rue builds and against complete simulator spends.

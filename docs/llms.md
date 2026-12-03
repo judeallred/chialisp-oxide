@@ -153,9 +153,11 @@ instead of inferring support from a successful `cargo check`.
 - `assert!`, `assert_eq!`, `assert_ne!` and `panic!` work with a literal
   message or none. Messages with placeholders bring unsupported formatting
   calls into the reachable graph.
-- There are no `for`/`while` loops, iterators, user enums, `Vec`, traits or
-  generics inside a puzzle yet. Unroll fixed counts, destructure arrays, use
-  recursion, and model a choice as `bool`, `Option<T>` or a `u8` constant.
+- `while`, `loop` and `for i in start..end` over integers work; other iterators,
+  enums that carry data, `Vec` and generic functions do not. Enums without data
+  work as parameters, values and `match` targets. A trait method works when it
+  is implemented directly for a concrete local type (including derived `==`).
+  Bound every loop by a value the puzzle checks: iterations cost VM work.
 - Return one tuple element per condition. An `Option<Condition>` or an array of
   conditions inside a tuple compiles but consensus does not enforce it; put an
   optional condition only at the tail of a `Cons`.

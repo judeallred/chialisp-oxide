@@ -13,29 +13,42 @@ with advice on what to write instead.
 
 | You would naturally write | Status | Write this instead |
 | --- | --- | --- |
-| `for`, `while`, `loop`, `.iter()`, `.map()`, `.sum()` | not yet | Unroll a fixed number of steps, take an array apart with `let [a, b, c] = array;`, or write a recursive helper function (recursion works). |
-| `enum Action { .. }`, `Result<T, E>` | not yet | A `bool`, `Option<T>`, or a `u8` matched against named constants with a final `_ => panic!()` arm. |
+| `for x in array`, `.iter()`, `.map()`, `.sum()`, `0..=n`, `.rev()` | not yet | `for i in start..end` over integers and `while`/`loop` work. Take an array apart with `let [a, b, c] = array;`, or loop over positions with `while`. |
+| `enum Action { Pay(u64), Stop }`, `Result<T, E>` | not yet | Enums whose variants carry no data work. For a choice that carries data use separate values, a `bool` or `Option<T>`. |
+| An enum inside a tuple, struct or `Option` parameter | not yet | Give the enum its own parameter: only top-level enum parameters are range-checked. |
 | `Vec<T>`, `String`, `&str`, slices other than `&[u8]` | no | Fixed arrays, tuples and structs with named fields. |
-| A list of conditions whose length or kinds vary | limited | Return a tuple with one element per condition. An optional condition is only correct as the tail of a `Cons<First, Option<Last>>`. An `Option<Condition>` or an array of conditions *inside a tuple* compiles but is not enforced by consensus; `run` and `spend` warn about it. |
+| A list of conditions whose length or kinds vary | limited | Return a tuple with one element per condition. An optional condition is only correct as the tail of a `Cons<First, Option<Last>>`. An `Option<Condition>` or an array of conditions *inside a tuple* compiles but is not enforced by consensus; the build, `run` and `spend` warn about it. |
 | `option.map(..)`, `.unwrap_or(..)`, `.is_some()`, `.expect(..)`, `?` | not yet | `match`, `if let`, `let ... else`, `matches!`. |
 | `a.min(b)`, `a.saturating_sub(b)`, `a.checked_add(b)`, `a.abs_diff(b)` | not yet | `if a < b { a } else { b }`. Plain `+ - * / %` already reject the spend on overflow. |
 | `amount.to_be_bytes()`, `[x as u8, ..]` from runtime values | not yet | There is no integer-to-bytes conversion. If the bytes are hashed or signed, take them as a `[u8; N]` argument and decode the number from them with shifts. |
 | `array[i]` with a variable or constant `i`; `array[0] = x` | not yet | A literal position (`array[0]`), `let [a, b] = array;`, and building a new array. |
-| Traits, generic functions, operator overloading, `==` on your own types | not yet | Concrete functions and inherent methods; compare fields, or `match` against named constants. |
+| `a != b` on your own type; default trait methods; generic functions | not yet | `!(a == b)`. A trait method works when implemented directly for a concrete type in your crate; otherwise write a concrete function. |
 | Closures passed to `Option::map`, `bool::then` and similar | not yet | `match` or `if`. |
-| `usize`, `isize`, `bool as u8`, `u128::from(x)` | no | `u8`–`u128`/`i8`–`i128`, `if flag { 1 } else { 0 }`, `x as u128`. |
+| `usize`, `isize`, `bool as u8`, `u128::from(x)`, `enum as u8` | no | `u8`–`u128`/`i8`–`i128`, `if flag { 1 } else { 0 }`, `x as u128`, `match`. |
 | `&mut T`, `static` items, tuple structs with several fields | no | Values and reassignment of whole locals, `const` items, structs with named fields. |
 | `assert!(ok, "price is {price}")` | not yet | A literal message without placeholders (`assert!(ok, "price too low")`) or no message. |
 
-These work as in ordinary Rust: fixed-width integers and `bool`; byte arrays
-and `==` on them; tuples; fixed arrays; structs with named fields (as
-arguments, results, constants and locals) with methods taking `self` or
-`&self`; single-field `#[repr(transparent)]` newtypes; `Option<T>` arguments
-and values with `match`/`if let`/`let ... else`; `if`, `match` on integers and
-booleans, `matches!`, early `return`; helper functions and recursion; shared
-references to these values (`&T` parameters); `as` between integer types;
-`const` items; `assert!`, `assert_eq!`, `assert_ne!`, `panic!()`,
-`unreachable!()` and `debug_assert!`, with or without a literal message.
+These work as in ordinary Rust:
+
+- fixed-width integers and `bool`; byte arrays and `==` on them; tuples; fixed arrays;
+- structs with named fields (as arguments, results, constants and locals), single-field
+  `#[repr(transparent)]` newtypes, and methods taking `self` or `&self`;
+- enums whose variants carry no data: as parameters, results, constants and locals, with
+  `match`, `matches!` and derived `==`;
+- `Option<T>` arguments and values with `match`/`if let`/`let ... else`;
+- `if`, `match` on integers and booleans, early `return`;
+- `while`, `loop` with `break` and `continue`, and `for i in start..end` over integers,
+  including nested loops;
+- helper functions, recursion, and shared references to these values (`&T` parameters);
+- trait methods and operators (`impl Mul for MyType`, derived `PartialEq`) implemented
+  directly for a concrete type in your crate;
+- `as` between integer types and `const` items;
+- `assert!`, `assert_eq!`, `assert_ne!`, `panic!()`, `unreachable!()` and `debug_assert!`,
+  with or without a literal message.
+
+A loop costs VM work for every iteration and a loop that does not end exhausts
+the cost budget, which fails the spend. Bound every loop by something the
+puzzle checks.
 
 The rest of this page is the precise contract for each capability.
 
@@ -89,6 +102,28 @@ authenticate installed bytes. See
   text on chain. Messages with placeholders (`"{value}"`) are rejected because
   their formatting calls are outside the current subset. The standard panic
   entry points are recognized by their actual core identities.
+- Enums whose variants carry no data, declared by hand in the local crate
+  with ordinary representation (no generics, `#[repr]`, explicit discriminants,
+  `Drop` or macro) and at most 256 variants. A value is its variant index in one
+  unsigned byte. An exported enum parameter is range-checked before the body
+  runs, so a solution byte that names no variant rejects; an enum nested inside
+  another exported parameter type is refused. `match`, `matches!` and derived
+  `==` work; `as` casts and `!=` do not.
+- `while` and `loop`, with `break`, `continue` and early `return`, including
+  nested loops and loops inside helpers. Each loop header becomes a recursive
+  runtime function whose parameters are the variables live across an
+  iteration; arithmetic, assertions and calls in the body keep their strict
+  rules. `for i in start..end` over fixed-width integers is recognized through
+  the actual core `Range`, `IntoIterator::into_iter` and `Iterator::next`
+  language items. Inclusive ranges, `rev`, `step_by`, array and slice iterators
+  and iterator adapters remain rejected. A loop that never ends exhausts the VM
+  cost budget; that is a resource failure, not a policy rejection.
+- Trait methods that rustc resolves to one concrete, nongeneric implementation
+  in the local crate or the SDK: a local trait implemented for a local type,
+  operator traits such as `Mul`, and `PartialEq::eq` (derived or hand-written).
+  The implementation's real body is lowered like any helper. Default methods
+  (including `!=`), generic implementations, `dyn` dispatch and library
+  implementations remain rejected.
 - Shared references to supported plain values: `&T` parameters, `&self`
   methods and local borrows of integers, booleans, byte arrays, tuples, arrays,
   local structs and newtypes. A shared reference lowers as the referent's value
@@ -459,9 +494,9 @@ real helper/constant MIR; a familiar name does not grant intrinsic semantics.
 It does not admit arbitrary enums, mutable references, or allocation. Recursive
 functions can traverse these borrowed values without changing Rust ownership. See the [raw environment ABI](/chialisp-oxide/reference/abi/#explicit-raw-tree-environments).
 
-Mutable references, references to types with interior mutability, type/const generic functions, arbitrary external function calls, CFG loops,
+Mutable references, references to types with interior mutability, type/const generic functions, arbitrary external function calls, iterators other than integer ranges,
 allocation beyond the restricted owned-tree Box route, structs outside the
-closed local-record/transparent-wrapper profiles and general enums,
+closed local-record/transparent-wrapper profiles and enums that carry data,
 floating point, and casts outside the fixed-width integer profile are not
 implemented in the accepted subset. Boolean, character, floating-point and
 pointer casts are excluded. User `usize` and `isize` values and casts remain

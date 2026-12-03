@@ -230,7 +230,7 @@ operators or arbitrary external-library admission.
 Unannotated native functions may use ordinary Rust features, including
 general allocation and unsupported closure profiles, provided they are not reachable from a puzzle. They
 still undergo Rust checking. General references, type/const generics, other external calls,
-CFG loops, general allocation, ordinary structs/enums, casts outside that
+iterators other than integer ranges, general allocation, enums that carry data, casts outside that
 fixed-width integer profile, floats, and non-Rust function ABIs are rejected
 when encountered in an exported puzzle. Panic messages and formatted
 assertions currently require unsupported Rust formatting calls. Unsafe Rust and
