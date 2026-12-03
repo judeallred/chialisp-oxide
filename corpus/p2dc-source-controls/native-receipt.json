@@ -3,7 +3,7 @@
   "protocol": "chialisp-oxide-p2dc-controls-native/v1",
   "status": "native_phase_passed_before_LAST_host_build",
   "source_root": "/Users/judeallred/code/clispOx",
-  "package_root": "/Users/judeallred/code/clispOx/target/capture-ne-1/p2dc-package",
+  "package_root": "/Users/judeallred/code/clispOx/target/capture-diag-1/p2dc-package",
   "toolchain": "nightly-2026-07-14",
   "source_window": {
     "authoring": {
@@ -1731,7 +1731,7 @@
       },
       {
         "path": "crates/chialisp-oxide-driver/src/lower.rs",
-        "sha256": "48b8d1292d068c3f744203d18d3c8f5026f7c889a39b9ff5cb006441a9da4bbf"
+        "sha256": "c675450f017ad1bd88b0393a3c2954f7e10d9cca04896fa2bb1bc23b056064a5"
       },
       {
         "path": "crates/chialisp-oxide-driver/src/lower/applying.rs",
@@ -1862,6 +1862,10 @@
         "sha256": "f31db871c5b2807b3741380e8d968cc44184bc18f455a306ce447beb7c40a56e"
       },
       {
+        "path": "crates/chialisp-oxide-driver/src/lower/survey.rs",
+        "sha256": "be78d6354cf504d382951389690baa3a50e213f32abe35abd156f5ec4b90a215"
+      },
+      {
         "path": "crates/chialisp-oxide-driver/src/lower/totality.rs",
         "sha256": "acc01960e203842017db49a5a7aaee760002ccc12e8cba5a0e08fe8a6cd2be46"
       },
@@ -1875,7 +1879,7 @@
       },
       {
         "path": "crates/chialisp-oxide-driver/src/main.rs",
-        "sha256": "32bda951cdc7c3b3fe67fab29b0a9e182d1c073c36765a6ac7a634e8859bfda8"
+        "sha256": "ab579663ba8e534ea4f213e779cd1ed63aa0519db80188a44ad2a89496e1841d"
       },
       {
         "path": "crates/chialisp-oxide-driver/src/source_receipt.rs",
@@ -2339,7 +2343,7 @@
       },
       {
         "path": "crates/chialisp-oxide-driver/tests/shared_values.rs",
-        "sha256": "08f6757fdcfdbe4fd587558c735702b729d156aac1e1590e0009885482e7bfd6"
+        "sha256": "74fab0e0e1fd201d376a5ad68ee506fd7132c01daeabcc3f168eafaab7959a7e"
       },
       {
         "path": "crates/chialisp-oxide-driver/tests/shifts.rs",
@@ -4314,7 +4318,7 @@
       "cargo",
       "test",
       "--manifest-path",
-      "/Users/judeallred/code/clispOx/target/capture-ne-1/p2dc-package/Cargo.toml",
+      "/Users/judeallred/code/clispOx/target/capture-diag-1/p2dc-package/Cargo.toml",
       "--locked",
       "--offline",
       "--",
@@ -4324,7 +4328,7 @@
     "native_test_groups": 1,
     "native_policy_observations": 3,
     "log": "native.log",
-    "log_sha256": "12bc4bab293684e4c62f5547872b74d3ac7b91ddd1cfc15158d8114e0e547ad8"
+    "log_sha256": "c05a62eae63ba5fdca2654532248e5e254b3f1d250c4bf6f9766ac41d5a5c576"
   },
   "commands": [
     {
@@ -4336,7 +4340,7 @@
         "generate-lockfile",
         "--offline",
         "--manifest-path",
-        "/Users/judeallred/code/clispOx/target/capture-ne-1/p2dc-package/Cargo.toml"
+        "/Users/judeallred/code/clispOx/target/capture-diag-1/p2dc-package/Cargo.toml"
       ],
       "exit_code": 0,
       "log_sha256": "f8e91b04bb5b8b8e3de766feafe7f96294246a853535a611462363e8dbf725db"
@@ -4349,7 +4353,7 @@
         "cargo",
         "fmt",
         "--manifest-path",
-        "/Users/judeallred/code/clispOx/target/capture-ne-1/p2dc-package/Cargo.toml",
+        "/Users/judeallred/code/clispOx/target/capture-diag-1/p2dc-package/Cargo.toml",
         "--all",
         "--check"
       ],
@@ -4364,12 +4368,12 @@
         "cargo",
         "check",
         "--manifest-path",
-        "/Users/judeallred/code/clispOx/target/capture-ne-1/p2dc-package/Cargo.toml",
+        "/Users/judeallred/code/clispOx/target/capture-diag-1/p2dc-package/Cargo.toml",
         "--locked",
         "--offline"
       ],
       "exit_code": 0,
-      "log_sha256": "0b3d26479c8d935e9a32b7d24844e11dca8bee0405654b14fb2369afc94a8bfe"
+      "log_sha256": "5b1dac38ff91aa04a3ecf5591120fa85b40f81a6e1e44ac2c650304e0d482d52"
     },
     {
       "argv": [
@@ -4379,14 +4383,14 @@
         "cargo",
         "test",
         "--manifest-path",
-        "/Users/judeallred/code/clispOx/target/capture-ne-1/p2dc-package/Cargo.toml",
+        "/Users/judeallred/code/clispOx/target/capture-diag-1/p2dc-package/Cargo.toml",
         "--locked",
         "--offline",
         "--",
         "--nocapture"
       ],
       "exit_code": 0,
-      "log_sha256": "12bc4bab293684e4c62f5547872b74d3ac7b91ddd1cfc15158d8114e0e547ad8"
+      "log_sha256": "c05a62eae63ba5fdca2654532248e5e254b3f1d250c4bf6f9766ac41d5a5c576"
     },
     {
       "argv": [
@@ -4396,7 +4400,7 @@
         "cargo",
         "clippy",
         "--manifest-path",
-        "/Users/judeallred/code/clispOx/target/capture-ne-1/p2dc-package/Cargo.toml",
+        "/Users/judeallred/code/clispOx/target/capture-diag-1/p2dc-package/Cargo.toml",
         "--locked",
         "--offline",
         "--all-targets",
@@ -4405,7 +4409,7 @@
         "warnings"
       ],
       "exit_code": 0,
-      "log_sha256": "e5a58e4c21880ab329bfdd9de8dfebe986c68da172cbf3f53246191b2317e6aa"
+      "log_sha256": "1cdce5ee52e972beece78eda55dff1d00812de1bacc993becc22968f97b331cb"
     }
   ]
 }

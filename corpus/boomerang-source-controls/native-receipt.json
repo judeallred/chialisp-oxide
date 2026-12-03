@@ -3,7 +3,7 @@
   "protocol": "chialisp-oxide-boomerang-controls-native/v1",
   "status": "native_phase_passed_before_LAST_host_build",
   "source_root": "/Users/judeallred/code/clispOx",
-  "package_root": "/Users/judeallred/code/clispOx/target/capture-ne-1/boomerang-package",
+  "package_root": "/Users/judeallred/code/clispOx/target/capture-diag-1/boomerang-package",
   "toolchain": "nightly-2026-07-14",
   "source_window": {
     "authoring": {
@@ -1711,7 +1711,7 @@
       },
       {
         "path": "crates/chialisp-oxide-driver/src/lower.rs",
-        "sha256": "48b8d1292d068c3f744203d18d3c8f5026f7c889a39b9ff5cb006441a9da4bbf"
+        "sha256": "c675450f017ad1bd88b0393a3c2954f7e10d9cca04896fa2bb1bc23b056064a5"
       },
       {
         "path": "crates/chialisp-oxide-driver/src/lower/applying.rs",
@@ -1842,6 +1842,10 @@
         "sha256": "f31db871c5b2807b3741380e8d968cc44184bc18f455a306ce447beb7c40a56e"
       },
       {
+        "path": "crates/chialisp-oxide-driver/src/lower/survey.rs",
+        "sha256": "be78d6354cf504d382951389690baa3a50e213f32abe35abd156f5ec4b90a215"
+      },
+      {
         "path": "crates/chialisp-oxide-driver/src/lower/totality.rs",
         "sha256": "acc01960e203842017db49a5a7aaee760002ccc12e8cba5a0e08fe8a6cd2be46"
       },
@@ -1855,7 +1859,7 @@
       },
       {
         "path": "crates/chialisp-oxide-driver/src/main.rs",
-        "sha256": "32bda951cdc7c3b3fe67fab29b0a9e182d1c073c36765a6ac7a634e8859bfda8"
+        "sha256": "ab579663ba8e534ea4f213e779cd1ed63aa0519db80188a44ad2a89496e1841d"
       },
       {
         "path": "crates/chialisp-oxide-driver/src/source_receipt.rs",
@@ -2319,7 +2323,7 @@
       },
       {
         "path": "crates/chialisp-oxide-driver/tests/shared_values.rs",
-        "sha256": "08f6757fdcfdbe4fd587558c735702b729d156aac1e1590e0009885482e7bfd6"
+        "sha256": "74fab0e0e1fd201d376a5ad68ee506fd7132c01daeabcc3f168eafaab7959a7e"
       },
       {
         "path": "crates/chialisp-oxide-driver/tests/shifts.rs",
@@ -4267,7 +4271,7 @@
       },
       {
         "path": "scripts/corpus_append.py",
-        "sha256": "d60503397afe926526bfdf1df53e4be5c806031955e5ba069f9f6410cd39660c"
+        "sha256": "5d09b0f76096d9965aa93bad27bbce438a5c2b38eb8847e14297b47bac8cc6d2"
       },
       {
         "path": "scripts/corpus_compiler_transition.py",
@@ -5005,7 +5009,7 @@
       "cargo",
       "test",
       "--manifest-path",
-      "/Users/judeallred/code/clispOx/target/capture-ne-1/boomerang-package/Cargo.toml",
+      "/Users/judeallred/code/clispOx/target/capture-diag-1/boomerang-package/Cargo.toml",
       "--locked",
       "--offline",
       "--",
@@ -5015,10 +5019,10 @@
     "native_test_groups": 1,
     "native_policy_observations": 9,
     "log": "native.log",
-    "log_sha256": "fd5bccc4c39fa96497f93f52a6c97a131775332966d51e49ed95eba812bff9ec",
+    "log_sha256": "1baddb2449130fe2a9eb48783cddc52646b4a8525fd230ac05321a97e1720fcf",
     "ledger_binary": {
-      "path": "/Users/judeallred/code/clispOx/target/capture-ne-1/boomerang-native-target/debug/examples/ledger",
-      "sha256": "d089ed6af6f0d9b700d80c1b8d825f0ecf0cc530d4bb1a5a9605bad83cb452a8"
+      "path": "/Users/judeallred/code/clispOx/target/capture-diag-1/boomerang-native-target/debug/examples/ledger",
+      "sha256": "b4a9cca8194d443690f98b6e8b1311a98d1b4593ae03478f4eaec49c5368ab30"
     }
   },
   "commands": [
@@ -5031,7 +5035,7 @@
         "generate-lockfile",
         "--offline",
         "--manifest-path",
-        "/Users/judeallred/code/clispOx/target/capture-ne-1/boomerang-package/Cargo.toml"
+        "/Users/judeallred/code/clispOx/target/capture-diag-1/boomerang-package/Cargo.toml"
       ],
       "exit_code": 0,
       "log": "native-logs/0.log",
@@ -5045,7 +5049,7 @@
         "cargo",
         "fmt",
         "--manifest-path",
-        "/Users/judeallred/code/clispOx/target/capture-ne-1/boomerang-package/Cargo.toml",
+        "/Users/judeallred/code/clispOx/target/capture-diag-1/boomerang-package/Cargo.toml",
         "--all",
         "--check"
       ],
@@ -5061,14 +5065,14 @@
         "cargo",
         "check",
         "--manifest-path",
-        "/Users/judeallred/code/clispOx/target/capture-ne-1/boomerang-package/Cargo.toml",
+        "/Users/judeallred/code/clispOx/target/capture-diag-1/boomerang-package/Cargo.toml",
         "--all-targets",
         "--locked",
         "--offline"
       ],
       "exit_code": 0,
       "log": "native-logs/2.log",
-      "log_sha256": "34f67aa068ddc584a891102fdf0ab19f154419620142276070a3a8bdead9e541"
+      "log_sha256": "d1ca5b55dc0e450fbe48fcbc7781df77b70b3713735d516a5fd9a57fed650f2b"
     },
     {
       "argv": [
@@ -5078,7 +5082,7 @@
         "cargo",
         "test",
         "--manifest-path",
-        "/Users/judeallred/code/clispOx/target/capture-ne-1/boomerang-package/Cargo.toml",
+        "/Users/judeallred/code/clispOx/target/capture-diag-1/boomerang-package/Cargo.toml",
         "--locked",
         "--offline",
         "--",
@@ -5086,7 +5090,7 @@
       ],
       "exit_code": 0,
       "log": "native-logs/3.log",
-      "log_sha256": "fd5bccc4c39fa96497f93f52a6c97a131775332966d51e49ed95eba812bff9ec"
+      "log_sha256": "1baddb2449130fe2a9eb48783cddc52646b4a8525fd230ac05321a97e1720fcf"
     },
     {
       "argv": [
@@ -5096,7 +5100,7 @@
         "cargo",
         "clippy",
         "--manifest-path",
-        "/Users/judeallred/code/clispOx/target/capture-ne-1/boomerang-package/Cargo.toml",
+        "/Users/judeallred/code/clispOx/target/capture-diag-1/boomerang-package/Cargo.toml",
         "--all-targets",
         "--locked",
         "--offline",
@@ -5106,7 +5110,7 @@
       ],
       "exit_code": 0,
       "log": "native-logs/4.log",
-      "log_sha256": "0299eabfc31b5d015d5872ebf4cd75ab8c5e107dde302b3a091112858c27d9c0"
+      "log_sha256": "9dd132db7cff9a89c630d6e73f725b9377bb17c4f38f6c35f808ff92a5711ff0"
     },
     {
       "argv": [
@@ -5116,7 +5120,7 @@
         "cargo",
         "build",
         "--manifest-path",
-        "/Users/judeallred/code/clispOx/target/capture-ne-1/boomerang-package/Cargo.toml",
+        "/Users/judeallred/code/clispOx/target/capture-diag-1/boomerang-package/Cargo.toml",
         "--example",
         "ledger",
         "--locked",
@@ -5124,7 +5128,7 @@
       ],
       "exit_code": 0,
       "log": "native-logs/5.log",
-      "log_sha256": "5604fc8f0c276397a55db4bd7008236712075c0ad37d3b3a0f1fe362b1b85a36"
+      "log_sha256": "2bc683fb4e4f4f21ee9ee39e2b8ecce2efe20d3b1be57bda5316aa519ab3d30a"
     }
   ]
 }
