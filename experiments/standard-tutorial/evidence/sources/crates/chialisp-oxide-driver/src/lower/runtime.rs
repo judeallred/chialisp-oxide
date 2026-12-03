@@ -255,6 +255,14 @@ impl<'tcx> Lowerer<'tcx> {
                             );
                             continue;
                         }
+                        if self.integer_method(body, func, args, span)?.is_some() {
+                            pending.push(
+                                target.ok_or_else(|| {
+                                    self.error(span, "integer helper must return")
+                                })?,
+                            );
+                            continue;
+                        }
                         if self
                             .byte_comparison(body, func, args, *destination, span)?
                             .is_some()
@@ -1231,6 +1239,29 @@ impl<'tcx> Lowerer<'tcx> {
                             self.runtime_block(
                                 body,
                                 target.ok_or_else(|| self.error(span, "Box::new must return"))?,
+                                locals,
+                                path,
+                                runtime,
+                                patterns,
+                            )?
+                        } else if let Some(method) = self.integer_method(body, func, args, span)? {
+                            let left = self.operand(body, &args[0].node, &locals, args[0].span)?;
+                            let right = self.operand(body, &args[1].node, &locals, args[1].span)?;
+                            let ty = method.ty.clone();
+                            let value = method.expression(left, right);
+                            self.runtime_bind(
+                                body,
+                                (*destination, ty, value),
+                                &mut locals,
+                                &mut bindings,
+                                runtime,
+                                span,
+                            )?;
+                            self.runtime_block(
+                                body,
+                                target.ok_or_else(|| {
+                                    self.error(span, "integer helper must return")
+                                })?,
                                 locals,
                                 path,
                                 runtime,

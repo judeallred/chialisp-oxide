@@ -105,7 +105,8 @@ const ADVICE: &[(&str, &str)] = &[
     ),
     (
         "cmp::Ord::",
-        "`min`, `max` and `clamp` are not supported yet. Write `if a < b { a } else { b }`.",
+        "`min` and `max` work on fixed-width integers; `clamp`, `cmp` and comparisons of other \
+         types through `Ord` do not. Write `if a < b { a } else { b }`.",
     ),
     (
         "to_be_bytes` is unsupported",
@@ -119,9 +120,9 @@ const ADVICE: &[(&str, &str)] = &[
     ),
     (
         "external call `core::num::",
-        "integer methods are not supported yet. `+`, `-`, `*`, `/` and `%` already reject the \
-         spend on overflow, so `checked_*` is unnecessary; write saturating or wrapping logic \
-         with `if`.",
+        "only `min`, `max`, and unsigned `saturating_sub`, `saturating_add` and `abs_diff` are \
+         supported integer methods. `+`, `-`, `*`, `/` and `%` already reject the spend on \
+         overflow, so `checked_*` is unnecessary; write other logic with `if`.",
     ),
     (
         "only ordinary explicit move closures",

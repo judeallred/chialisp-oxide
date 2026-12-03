@@ -5,7 +5,7 @@
   "scope": "Four actual Rust source exports: four native output observations, eight primary-VM output observations and eight separate SDK submissions in two compiler modes. Each SDK mutant is funded under its own compiled reveal and composes with an independently compiled Chialisp counterpart. Rejected SDK submissions require exact consensus codes and full in-memory simulator equality. Recorded readers do not authenticate execution or prove BLS, SHA, fairness, liveness, absence of attacks or compiler preservation.",
   "context": {
     "source_root": "/Users/judeallred/code/clispOx",
-    "package_root": "/Users/judeallred/code/clispOx/target/capture-enums-1/precommit-package",
+    "package_root": "/Users/judeallred/code/clispOx/target/capture-int-1/precommit-package",
     "compiler": "rustc 1.99.0-nightly (daf2e5e18 2026-07-13)\nbinary: rustc\ncommit-hash: daf2e5e18b3abc4311d9da3d96fd64138f43d508\ncommit-date: 2026-07-13\nhost: aarch64-apple-darwin\nrelease: 1.99.0-nightly\nLLVM version: 22.1.8\n",
     "toolchain": "nightly-2026-07-14",
     "tools": {
@@ -15,7 +15,7 @@
       },
       "chialisp-oxide-driver": {
         "path": "/Users/judeallred/code/clispOx/target/debug/chialisp-oxide-driver",
-        "sha256": "aab3ba0db6e7ac9f3afcf9d98a71001e5f4bd524963e9916ee65dea21f8e2b13"
+        "sha256": "22d68d452907917f51d430b2496f81919e8381808be58adc07d2cbe4294a2f5b"
       },
       "chialisp-oxide": {
         "path": "/Users/judeallred/code/clispOx/target/debug/chialisp-oxide",
@@ -1732,11 +1732,11 @@
         },
         {
           "path": "crates/chialisp-oxide-driver/src/help.rs",
-          "sha256": "525d2b0fa156d13afe3bb9cc0196f8ae41b1552d152982e840634c656b3e3ee1"
+          "sha256": "9241a85a477080e292c47181f2f9639e257731aee5be8335fd34f75c403024c8"
         },
         {
           "path": "crates/chialisp-oxide-driver/src/lower.rs",
-          "sha256": "66c72c81ef9231df1a2bec3e0fb27e845604b609f2bc02b4f845a3678b45174c"
+          "sha256": "a79c93ba6d9f666c3a70f371e4e378ab1109ee22917f230cfd6be051b588ca32"
         },
         {
           "path": "crates/chialisp-oxide-driver/src/lower/applying.rs",
@@ -1827,6 +1827,10 @@
           "sha256": "2f00bd2486db907c549482db7cfe1ac85d6115e245e55fe692109aca66d87c1c"
         },
         {
+          "path": "crates/chialisp-oxide-driver/src/lower/integer_methods.rs",
+          "sha256": "a297d7d79ec0c3fc3ffd76ec4e388b4ac8988d3972f6de6499dbae64e1058b9c"
+        },
+        {
           "path": "crates/chialisp-oxide-driver/src/lower/loops.rs",
           "sha256": "f9df770a42e839c317bd0a592b43968a161ea0dc6ba294544d2b79d411840115"
         },
@@ -1848,7 +1852,7 @@
         },
         {
           "path": "crates/chialisp-oxide-driver/src/lower/runtime.rs",
-          "sha256": "ad6224f75a861a6bd3136cda367cae6b9d7b78d2f36ba57544c868876f06a47d"
+          "sha256": "bde7dc50e24e6202ae338dd5fc2cdd68daf837620b4b600df98dd5a11b929ece"
         },
         {
           "path": "crates/chialisp-oxide-driver/src/lower/shift_guards.rs",
@@ -2039,6 +2043,10 @@
           "sha256": "d6615363e2521f249d8dcce77af7cc37e2c41db3547b0102586bea49d99df87c"
         },
         {
+          "path": "crates/chialisp-oxide-driver/tests/fixtures/integer_methods.rs",
+          "sha256": "a9ad0745d3ea550ba253da40aa77cf3d505d40c088194cfb16920e8852f4dff7"
+        },
+        {
           "path": "crates/chialisp-oxide-driver/tests/fixtures/iterator_loop.rs",
           "sha256": "7ddb9aa70046e5992061f81369a4745fd05d897712966dcfb490579a298ced6d"
         },
@@ -2227,6 +2235,10 @@
           "sha256": "9f6b08c791487920912b6dad6065cb8db2f8c7111d6f71e3e16da6efee82fb9f"
         },
         {
+          "path": "crates/chialisp-oxide-driver/tests/integer_methods.rs",
+          "sha256": "1975f748ffe600a05f75dab2522d32711b31f675ae3df12bc672d323d6978cc3"
+        },
+        {
           "path": "crates/chialisp-oxide-driver/tests/local_callables.rs",
           "sha256": "16d5555456559ee05da70743d815e655facb925bf461872f602167745e96ac40"
         },
@@ -2376,7 +2388,7 @@
         },
         {
           "path": "crates/chialisp-oxide-driver/tests/trait_calls.rs",
-          "sha256": "71c7718007a0bf126e24cda7315a0d1475d7639a83a5646bbfb7840fade82160"
+          "sha256": "049b55f4d02aa02c14dac495ec92bac54837c52447fa151891745789c74dc985"
         },
         {
           "path": "crates/chialisp-oxide-ir/Cargo.toml",
@@ -4264,7 +4276,7 @@
         },
         {
           "path": "scripts/corpus_append.py",
-          "sha256": "28295c87cbb4d99e6ac7e3fd710c6115b2c5e484e29b22c7dcd5ec086ab2ff1f"
+          "sha256": "190fec24e4cf477a0ccf04fd0b07a9e33f64325d3e62b81b3f0a92513944af6c"
         },
         {
           "path": "scripts/corpus_compiler_transition.py",
@@ -4758,12 +4770,12 @@
       }
     ],
     "log": "native.log",
-    "log_sha256": "4a57780f458fd1d0229599aa977b8192f0f82c67d4112ae2cb2b2dbf34d21b07"
+    "log_sha256": "0770e23a5b7b9d5a8e14bed9d55587d0277aeda60960562cbab002c46511eff4"
   },
   "bundles": {
     "off": {
       "manifest": "bundles/off/manifest.json",
-      "manifest_sha256": "a0e7150d3fd4930a303f0dbfac3829efa946ce86f3f757c379b904203741bf8e",
+      "manifest_sha256": "4293f0eed3f6bcb64466eb956b80c62d2db054413ea6be08df435ab34cd6c5fc",
       "recompiled": [
         {
           "name": "claim_original",
@@ -4837,7 +4849,7 @@
     },
     "on": {
       "manifest": "bundles/on/manifest.json",
-      "manifest_sha256": "52ad140881107e7a73f6a48dfb42fb8e6d1a5d330551ec71b090dab68e42aa47",
+      "manifest_sha256": "52c3b751fdf40ec0609224656782266e6caa9946935f3058819b57dadef04123",
       "recompiled": [
         {
           "name": "claim_original",
@@ -5181,13 +5193,13 @@
         "/Users/judeallred/code/clispOx/target/debug/cargo-chialisp-oxide",
         "build",
         "--manifest-path",
-        "/Users/judeallred/code/clispOx/target/capture-enums-1/precommit-package/Cargo.toml",
+        "/Users/judeallred/code/clispOx/target/capture-int-1/precommit-package/Cargo.toml",
         "--package",
         "chialisp-oxide-precommit-controls",
         "--locked",
         "--offline",
         "--output-dir",
-        "/Users/judeallred/code/clispOx/target/capture-enums-1/precommit-capture-work/fresh-off",
+        "/Users/judeallred/code/clispOx/target/capture-int-1/precommit-capture-work/fresh-off",
         "--no-optimize"
       ],
       "exit_code": 0,
@@ -5198,7 +5210,7 @@
       "role": "recompile-off-claim_original",
       "argv": [
         "/Users/judeallred/code/clispOx/target/debug/chialisp-oxide-verifier",
-        "/Users/judeallred/code/clispOx/target/capture-enums-1/precommit-capture/bundles/off/c6c722600c54938b98218d47ff359a2b0259cdca8eb5a53b032ea716b7fec5e5.ir.json",
+        "/Users/judeallred/code/clispOx/target/capture-int-1/precommit-capture/bundles/off/c6c722600c54938b98218d47ff359a2b0259cdca8eb5a53b032ea716b7fec5e5.ir.json",
         "--artifacts"
       ],
       "exit_code": 0,
@@ -5210,9 +5222,9 @@
       "argv": [
         "/Users/judeallred/code/clispOx/target/debug/chialisp-oxide",
         "run-batch",
-        "/Users/judeallred/code/clispOx/target/capture-enums-1/precommit-capture/bundles/off/c6c722600c54938b98218d47ff359a2b0259cdca8eb5a53b032ea716b7fec5e5.clvm.hex",
+        "/Users/judeallred/code/clispOx/target/capture-int-1/precommit-capture/bundles/off/c6c722600c54938b98218d47ff359a2b0259cdca8eb5a53b032ea716b7fec5e5.clvm.hex",
         "--solutions",
-        "/Users/judeallred/code/clispOx/target/capture-enums-1/precommit-capture/inputs/off-claim_original.json",
+        "/Users/judeallred/code/clispOx/target/capture-int-1/precommit-capture/inputs/off-claim_original.json",
         "--max-cost",
         "10000000"
       ],
@@ -5224,7 +5236,7 @@
       "role": "recompile-off-claim_drop_age",
       "argv": [
         "/Users/judeallred/code/clispOx/target/debug/chialisp-oxide-verifier",
-        "/Users/judeallred/code/clispOx/target/capture-enums-1/precommit-capture/bundles/off/dec502d8f2ef55218fbf5be3202cb6e2847126d0b008ec2523281c7470a5e33d.ir.json",
+        "/Users/judeallred/code/clispOx/target/capture-int-1/precommit-capture/bundles/off/dec502d8f2ef55218fbf5be3202cb6e2847126d0b008ec2523281c7470a5e33d.ir.json",
         "--artifacts"
       ],
       "exit_code": 0,
@@ -5236,9 +5248,9 @@
       "argv": [
         "/Users/judeallred/code/clispOx/target/debug/chialisp-oxide",
         "run-batch",
-        "/Users/judeallred/code/clispOx/target/capture-enums-1/precommit-capture/bundles/off/dec502d8f2ef55218fbf5be3202cb6e2847126d0b008ec2523281c7470a5e33d.clvm.hex",
+        "/Users/judeallred/code/clispOx/target/capture-int-1/precommit-capture/bundles/off/dec502d8f2ef55218fbf5be3202cb6e2847126d0b008ec2523281c7470a5e33d.clvm.hex",
         "--solutions",
-        "/Users/judeallred/code/clispOx/target/capture-enums-1/precommit-capture/inputs/off-claim_drop_age.json",
+        "/Users/judeallred/code/clispOx/target/capture-int-1/precommit-capture/inputs/off-claim_drop_age.json",
         "--max-cost",
         "10000000"
       ],
@@ -5250,7 +5262,7 @@
       "role": "recompile-off-registry_original",
       "argv": [
         "/Users/judeallred/code/clispOx/target/debug/chialisp-oxide-verifier",
-        "/Users/judeallred/code/clispOx/target/capture-enums-1/precommit-capture/bundles/off/d08b5e6308c862c0d7de9306064c12e717b8ab6897e38d55fad735c22455522f.ir.json",
+        "/Users/judeallred/code/clispOx/target/capture-int-1/precommit-capture/bundles/off/d08b5e6308c862c0d7de9306064c12e717b8ab6897e38d55fad735c22455522f.ir.json",
         "--artifacts"
       ],
       "exit_code": 0,
@@ -5262,9 +5274,9 @@
       "argv": [
         "/Users/judeallred/code/clispOx/target/debug/chialisp-oxide",
         "run-batch",
-        "/Users/judeallred/code/clispOx/target/capture-enums-1/precommit-capture/bundles/off/d08b5e6308c862c0d7de9306064c12e717b8ab6897e38d55fad735c22455522f.clvm.hex",
+        "/Users/judeallred/code/clispOx/target/capture-int-1/precommit-capture/bundles/off/d08b5e6308c862c0d7de9306064c12e717b8ab6897e38d55fad735c22455522f.clvm.hex",
         "--solutions",
-        "/Users/judeallred/code/clispOx/target/capture-enums-1/precommit-capture/inputs/off-registry_original.json",
+        "/Users/judeallred/code/clispOx/target/capture-int-1/precommit-capture/inputs/off-registry_original.json",
         "--max-cost",
         "10000000"
       ],
@@ -5276,7 +5288,7 @@
       "role": "recompile-off-registry_drop_signature",
       "argv": [
         "/Users/judeallred/code/clispOx/target/debug/chialisp-oxide-verifier",
-        "/Users/judeallred/code/clispOx/target/capture-enums-1/precommit-capture/bundles/off/49b2a6ab1b3e9059beb437ea80eb5f6518a497099ed02c0e8e4a038726341f49.ir.json",
+        "/Users/judeallred/code/clispOx/target/capture-int-1/precommit-capture/bundles/off/49b2a6ab1b3e9059beb437ea80eb5f6518a497099ed02c0e8e4a038726341f49.ir.json",
         "--artifacts"
       ],
       "exit_code": 0,
@@ -5288,9 +5300,9 @@
       "argv": [
         "/Users/judeallred/code/clispOx/target/debug/chialisp-oxide",
         "run-batch",
-        "/Users/judeallred/code/clispOx/target/capture-enums-1/precommit-capture/bundles/off/49b2a6ab1b3e9059beb437ea80eb5f6518a497099ed02c0e8e4a038726341f49.clvm.hex",
+        "/Users/judeallred/code/clispOx/target/capture-int-1/precommit-capture/bundles/off/49b2a6ab1b3e9059beb437ea80eb5f6518a497099ed02c0e8e4a038726341f49.clvm.hex",
         "--solutions",
-        "/Users/judeallred/code/clispOx/target/capture-enums-1/precommit-capture/inputs/off-registry_drop_signature.json",
+        "/Users/judeallred/code/clispOx/target/capture-int-1/precommit-capture/inputs/off-registry_drop_signature.json",
         "--max-cost",
         "10000000"
       ],
@@ -5304,13 +5316,13 @@
         "/Users/judeallred/code/clispOx/target/debug/cargo-chialisp-oxide",
         "build",
         "--manifest-path",
-        "/Users/judeallred/code/clispOx/target/capture-enums-1/precommit-package/Cargo.toml",
+        "/Users/judeallred/code/clispOx/target/capture-int-1/precommit-package/Cargo.toml",
         "--package",
         "chialisp-oxide-precommit-controls",
         "--locked",
         "--offline",
         "--output-dir",
-        "/Users/judeallred/code/clispOx/target/capture-enums-1/precommit-capture-work/fresh-on"
+        "/Users/judeallred/code/clispOx/target/capture-int-1/precommit-capture-work/fresh-on"
       ],
       "exit_code": 0,
       "stdout": "logs/09.stdout",
@@ -5320,7 +5332,7 @@
       "role": "recompile-on-claim_original",
       "argv": [
         "/Users/judeallred/code/clispOx/target/debug/chialisp-oxide-verifier",
-        "/Users/judeallred/code/clispOx/target/capture-enums-1/precommit-capture/bundles/on/c6c722600c54938b98218d47ff359a2b0259cdca8eb5a53b032ea716b7fec5e5.ir.json",
+        "/Users/judeallred/code/clispOx/target/capture-int-1/precommit-capture/bundles/on/c6c722600c54938b98218d47ff359a2b0259cdca8eb5a53b032ea716b7fec5e5.ir.json",
         "--artifacts"
       ],
       "exit_code": 0,
@@ -5332,9 +5344,9 @@
       "argv": [
         "/Users/judeallred/code/clispOx/target/debug/chialisp-oxide",
         "run-batch",
-        "/Users/judeallred/code/clispOx/target/capture-enums-1/precommit-capture/bundles/on/c6c722600c54938b98218d47ff359a2b0259cdca8eb5a53b032ea716b7fec5e5.clvm.hex",
+        "/Users/judeallred/code/clispOx/target/capture-int-1/precommit-capture/bundles/on/c6c722600c54938b98218d47ff359a2b0259cdca8eb5a53b032ea716b7fec5e5.clvm.hex",
         "--solutions",
-        "/Users/judeallred/code/clispOx/target/capture-enums-1/precommit-capture/inputs/on-claim_original.json",
+        "/Users/judeallred/code/clispOx/target/capture-int-1/precommit-capture/inputs/on-claim_original.json",
         "--max-cost",
         "10000000"
       ],
@@ -5346,7 +5358,7 @@
       "role": "recompile-on-claim_drop_age",
       "argv": [
         "/Users/judeallred/code/clispOx/target/debug/chialisp-oxide-verifier",
-        "/Users/judeallred/code/clispOx/target/capture-enums-1/precommit-capture/bundles/on/dec502d8f2ef55218fbf5be3202cb6e2847126d0b008ec2523281c7470a5e33d.ir.json",
+        "/Users/judeallred/code/clispOx/target/capture-int-1/precommit-capture/bundles/on/dec502d8f2ef55218fbf5be3202cb6e2847126d0b008ec2523281c7470a5e33d.ir.json",
         "--artifacts"
       ],
       "exit_code": 0,
@@ -5358,9 +5370,9 @@
       "argv": [
         "/Users/judeallred/code/clispOx/target/debug/chialisp-oxide",
         "run-batch",
-        "/Users/judeallred/code/clispOx/target/capture-enums-1/precommit-capture/bundles/on/dec502d8f2ef55218fbf5be3202cb6e2847126d0b008ec2523281c7470a5e33d.clvm.hex",
+        "/Users/judeallred/code/clispOx/target/capture-int-1/precommit-capture/bundles/on/dec502d8f2ef55218fbf5be3202cb6e2847126d0b008ec2523281c7470a5e33d.clvm.hex",
         "--solutions",
-        "/Users/judeallred/code/clispOx/target/capture-enums-1/precommit-capture/inputs/on-claim_drop_age.json",
+        "/Users/judeallred/code/clispOx/target/capture-int-1/precommit-capture/inputs/on-claim_drop_age.json",
         "--max-cost",
         "10000000"
       ],
@@ -5372,7 +5384,7 @@
       "role": "recompile-on-registry_original",
       "argv": [
         "/Users/judeallred/code/clispOx/target/debug/chialisp-oxide-verifier",
-        "/Users/judeallred/code/clispOx/target/capture-enums-1/precommit-capture/bundles/on/d08b5e6308c862c0d7de9306064c12e717b8ab6897e38d55fad735c22455522f.ir.json",
+        "/Users/judeallred/code/clispOx/target/capture-int-1/precommit-capture/bundles/on/d08b5e6308c862c0d7de9306064c12e717b8ab6897e38d55fad735c22455522f.ir.json",
         "--artifacts"
       ],
       "exit_code": 0,
@@ -5384,9 +5396,9 @@
       "argv": [
         "/Users/judeallred/code/clispOx/target/debug/chialisp-oxide",
         "run-batch",
-        "/Users/judeallred/code/clispOx/target/capture-enums-1/precommit-capture/bundles/on/d08b5e6308c862c0d7de9306064c12e717b8ab6897e38d55fad735c22455522f.clvm.hex",
+        "/Users/judeallred/code/clispOx/target/capture-int-1/precommit-capture/bundles/on/d08b5e6308c862c0d7de9306064c12e717b8ab6897e38d55fad735c22455522f.clvm.hex",
         "--solutions",
-        "/Users/judeallred/code/clispOx/target/capture-enums-1/precommit-capture/inputs/on-registry_original.json",
+        "/Users/judeallred/code/clispOx/target/capture-int-1/precommit-capture/inputs/on-registry_original.json",
         "--max-cost",
         "10000000"
       ],
@@ -5398,7 +5410,7 @@
       "role": "recompile-on-registry_drop_signature",
       "argv": [
         "/Users/judeallred/code/clispOx/target/debug/chialisp-oxide-verifier",
-        "/Users/judeallred/code/clispOx/target/capture-enums-1/precommit-capture/bundles/on/49b2a6ab1b3e9059beb437ea80eb5f6518a497099ed02c0e8e4a038726341f49.ir.json",
+        "/Users/judeallred/code/clispOx/target/capture-int-1/precommit-capture/bundles/on/49b2a6ab1b3e9059beb437ea80eb5f6518a497099ed02c0e8e4a038726341f49.ir.json",
         "--artifacts"
       ],
       "exit_code": 0,
@@ -5410,9 +5422,9 @@
       "argv": [
         "/Users/judeallred/code/clispOx/target/debug/chialisp-oxide",
         "run-batch",
-        "/Users/judeallred/code/clispOx/target/capture-enums-1/precommit-capture/bundles/on/49b2a6ab1b3e9059beb437ea80eb5f6518a497099ed02c0e8e4a038726341f49.clvm.hex",
+        "/Users/judeallred/code/clispOx/target/capture-int-1/precommit-capture/bundles/on/49b2a6ab1b3e9059beb437ea80eb5f6518a497099ed02c0e8e4a038726341f49.clvm.hex",
         "--solutions",
-        "/Users/judeallred/code/clispOx/target/capture-enums-1/precommit-capture/inputs/on-registry_drop_signature.json",
+        "/Users/judeallred/code/clispOx/target/capture-int-1/precommit-capture/inputs/on-registry_drop_signature.json",
         "--max-cost",
         "10000000"
       ],
@@ -5424,7 +5436,7 @@
       "role": "sdk-ledger",
       "argv": [
         "/Users/judeallred/code/clispOx/target/debug/examples/precommit_controls",
-        "/Users/judeallred/code/clispOx/target/capture-enums-1/precommit-capture/ledger-request.json"
+        "/Users/judeallred/code/clispOx/target/capture-int-1/precommit-capture/ledger-request.json"
       ],
       "exit_code": 0,
       "stdout": "logs/18.stdout",
@@ -5498,7 +5510,7 @@
     },
     {
       "path": "bundles/off/manifest.json",
-      "sha256": "a0e7150d3fd4930a303f0dbfac3829efa946ce86f3f757c379b904203741bf8e"
+      "sha256": "4293f0eed3f6bcb64466eb956b80c62d2db054413ea6be08df435ab34cd6c5fc"
     },
     {
       "path": "bundles/off/source-632c2ebe9fd3f54eeb80e6242e3fcea3625cb06a020b0f036fb0bbc0af61e1e3.bin",
@@ -5598,7 +5610,7 @@
     },
     {
       "path": "bundles/on/manifest.json",
-      "sha256": "52ad140881107e7a73f6a48dfb42fb8e6d1a5d330551ec71b090dab68e42aa47"
+      "sha256": "52c3b751fdf40ec0609224656782266e6caa9946935f3058819b57dadef04123"
     },
     {
       "path": "bundles/on/source-632c2ebe9fd3f54eeb80e6242e3fcea3625cb06a020b0f036fb0bbc0af61e1e3.bin",
@@ -5666,7 +5678,7 @@
     },
     {
       "path": "last-host-window.json",
-      "sha256": "3d99459a62527c70ee8dbb32e97479434ac911084ffc1cfd7a746cb2f9ebb645"
+      "sha256": "e2d408040470a827955e96c579c79e481abb8349ed6824ab75e86f2b13c4fd1d"
     },
     {
       "path": "ledger-request.json",
@@ -5678,11 +5690,11 @@
     },
     {
       "path": "logs/00.stderr",
-      "sha256": "6148c0c52ef5cfe32ae350cfce33e7a7c90f56afdff172856b1e5e3b11a848bc"
+      "sha256": "e215243b54d0dbf1070c607b3c8cc940df7709e95f21ba67d29ed013437c3731"
     },
     {
       "path": "logs/00.stdout",
-      "sha256": "5b7b6e30957b44efcf093e549b5e8c7de037e53d833dea91cc5b22d56eef2cb3"
+      "sha256": "9ea730e53300b28fdd21d17ffbdafa593df09da2e4b491b9b25fd6b06d5048d1"
     },
     {
       "path": "logs/01.stderr",
@@ -5750,11 +5762,11 @@
     },
     {
       "path": "logs/09.stderr",
-      "sha256": "51a982740dc56a585b66e73643456eeee4b461bb022949e133dee77cf7924be4"
+      "sha256": "e6a5acbd2f783dc90f3301cec171ba7d163a9462f46aa4568a8954c72d455ed0"
     },
     {
       "path": "logs/09.stdout",
-      "sha256": "7b6c84c36d72fd9a7a9c13fe1d75eb54d4edb669278b1c76ff078e09d54ca162"
+      "sha256": "58dd709cc34df12f4584b160c6e1f16a71ba735389a12b6921f462d008967b3e"
     },
     {
       "path": "logs/10.stderr",
@@ -5834,23 +5846,23 @@
     },
     {
       "path": "native-logs/1.log",
-      "sha256": "4db73102e7a4e04056754f681dc43749fc0b26deedb2b6b5100950f14e0dfae9"
+      "sha256": "f254b62925053083d610020a0c857ce62e6b01c1293dd5e4663919e097344a24"
     },
     {
       "path": "native-logs/2.log",
-      "sha256": "4a57780f458fd1d0229599aa977b8192f0f82c67d4112ae2cb2b2dbf34d21b07"
+      "sha256": "0770e23a5b7b9d5a8e14bed9d55587d0277aeda60960562cbab002c46511eff4"
     },
     {
       "path": "native-logs/3.log",
-      "sha256": "f5290f3e7f7d6694859127303b980b634ee59ce9cce80353f2b3776b21b954ee"
+      "sha256": "21b1a9302b056dea66f9a36f3716219f786c0e415b09c479764fad0c1ea4bc7a"
     },
     {
       "path": "native-receipt.json",
-      "sha256": "ec9b8b8d9e23ce3e19d04f09c0d82f0979f587cb03df096b3fa8783879c57852"
+      "sha256": "f64d2b70dd77673ccd840b13b53977ecf81ef1c2cf91380f7329df507ec8c822"
     },
     {
       "path": "native.log",
-      "sha256": "4a57780f458fd1d0229599aa977b8192f0f82c67d4112ae2cb2b2dbf34d21b07"
+      "sha256": "0770e23a5b7b9d5a8e14bed9d55587d0277aeda60960562cbab002c46511eff4"
     },
     {
       "path": "package/Cargo.lock",
