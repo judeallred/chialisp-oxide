@@ -136,8 +136,8 @@ const ADVICE: &[(&str, &str)] = &[
     ),
     (
         "byte equality supports only",
-        "`==` works on integers, `bool`, byte arrays and local types that derive `PartialEq`. \
-         `!=` on your own type is not supported yet; write `!(a == b)`.",
+        "`==` and `!=` work on integers, `bool`, byte arrays and local types that implement \
+         `PartialEq`. Other comparisons through references or library types do not.",
     ),
     (
         "constructing byte arrays requires constant byte elements",

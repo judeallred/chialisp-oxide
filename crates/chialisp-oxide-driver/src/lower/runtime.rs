@@ -216,7 +216,9 @@ impl<'tcx> Lowerer<'tcx> {
                             })?);
                             continue;
                         }
-                        let resolved = self.resolved_trait_callee(body, function_ty);
+                        let resolved = self
+                            .negated_eq_callee(body, function_ty)
+                            .or_else(|| self.resolved_trait_callee(body, function_ty));
                         let id = &resolved.unwrap_or(*id);
                         let name = self.tcx.def_path_str(*id);
                         if self.panic_function(*id) {
@@ -1054,8 +1056,10 @@ impl<'tcx> Lowerer<'tcx> {
                         let ty::FnDef(id, _) = func.ty(&body.local_decls, self.tcx).kind() else {
                             return Err(self.error(span, "indirect function calls are unsupported"));
                         };
+                        let callee_ty = func.ty(&body.local_decls, self.tcx);
+                        let negated = self.negated_eq_callee(body, callee_ty);
                         let resolved =
-                            self.resolved_trait_callee(body, func.ty(&body.local_decls, self.tcx));
+                            negated.or_else(|| self.resolved_trait_callee(body, callee_ty));
                         let id = &resolved.unwrap_or(*id);
                         if let Some(call) = self.range_call(body, func, args, span)? {
                             let target = target.ok_or_else(|| {
@@ -1305,6 +1309,13 @@ impl<'tcx> Lowerer<'tcx> {
                             let value = Expr::Call {
                                 function_id,
                                 arguments,
+                            };
+                            let value = if negated.is_some() {
+                                Expr::Not {
+                                    value: Box::new(value),
+                                }
+                            } else {
+                                value
                             };
                             let ty =
                                 self.ty(destination.ty(&body.local_decls, self.tcx).ty, span)?;
