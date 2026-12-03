@@ -7,7 +7,9 @@ A puzzle is real Rust, but only part of the language compiles to CLVM. Code
 outside your `#[chialisp_oxide::puzzle]` functions (tests, host tooling) can
 use all of Rust; everything those functions call must stay inside the subset.
 `cargo chialisp-oxide check` reports the first construct it cannot compile,
-with advice on what to write instead.
+with advice on what to write instead, and lists the other unsupported library
+calls in the same puzzle so they can be fixed together. Unsupported types and
+statements are still reported one at a time.
 
 ## What to write instead
 

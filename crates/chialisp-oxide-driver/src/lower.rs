@@ -36,6 +36,7 @@ mod ranges;
 mod runtime;
 mod shift_guards;
 mod structs;
+mod survey;
 mod totality;
 mod trait_calls;
 mod trees;
@@ -416,7 +417,7 @@ impl<'tcx> Lowerer<'tcx> {
         format!("{location}: {message}")
     }
 
-    fn user_span(&self, span: Span) -> Span {
+    pub(crate) fn user_span(&self, span: Span) -> Span {
         let source_map = self.tcx.sess.source_map();
         let local = |span: Span| {
             source_map.lookup_source_file(span.lo()).cnum == rustc_hir::def_id::LOCAL_CRATE
