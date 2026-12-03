@@ -115,7 +115,7 @@ fn unresolved_generic_and_foreign_trait_calls_remain_rejected() {
         ),
         (
             "core implementation on a library type",
-            "#[chialisp_oxide::puzzle] pub fn puzzle(a:u64,b:u64)->u64{core::cmp::Ord::max(a,b)}",
+            "#[chialisp_oxide::puzzle] pub fn puzzle(a:u64,b:u64)->core::cmp::Ordering{core::cmp::Ord::cmp(&a,&b)}",
         ),
         (
             "core Clone",

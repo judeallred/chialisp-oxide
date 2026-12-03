@@ -26,6 +26,7 @@ mod empty_atoms;
 mod enums;
 mod hashing;
 mod integer_casts;
+mod integer_methods;
 mod loops;
 mod newtypes;
 mod optional;
@@ -913,6 +914,22 @@ impl<'tcx> Lowerer<'tcx> {
                             body,
                             target
                                 .ok_or_else(|| self.legacy_error(span, "Box::new must return"))?,
+                            locals,
+                            path,
+                            stack,
+                            patterns,
+                        )?
+                    } else if let Some(method) = self.integer_method(body, func, args, span)? {
+                        let left = self.operand(body, &args[0].node, &locals, args[0].span)?;
+                        let right = self.operand(body, &args[1].node, &locals, args[1].span)?;
+                        let value = method.expression(left, right);
+                        self.check_expression(&value, span)?;
+                        self.assign(body, *destination, value, &mut locals, span)?;
+                        self.block(
+                            body,
+                            target.ok_or_else(|| {
+                                self.legacy_error(span, "integer helper must return")
+                            })?,
                             locals,
                             path,
                             stack,

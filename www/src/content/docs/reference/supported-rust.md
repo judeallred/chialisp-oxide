@@ -19,7 +19,7 @@ with advice on what to write instead.
 | `Vec<T>`, `String`, `&str`, slices other than `&[u8]` | no | Fixed arrays, tuples and structs with named fields. |
 | A list of conditions whose length or kinds vary | limited | Return a tuple with one element per condition. An optional condition is only correct as the tail of a `Cons<First, Option<Last>>`. An `Option<Condition>` or an array of conditions *inside a tuple* compiles but is not enforced by consensus; the build, `run` and `spend` warn about it. |
 | `option.map(..)`, `.unwrap_or(..)`, `.is_some()`, `.expect(..)`, `?` | not yet | `match`, `if let`, `let ... else`, `matches!`. |
-| `a.min(b)`, `a.saturating_sub(b)`, `a.checked_add(b)`, `a.abs_diff(b)` | not yet | `if a < b { a } else { b }`. Plain `+ - * / %` already reject the spend on overflow. |
+| `a.checked_add(b)`, `a.wrapping_add(b)`, `a.pow(n)`, `a.clamp(x, y)`, signed `saturating_*` | not yet | `a.min(b)`, `a.max(b)` and unsigned `saturating_sub`, `saturating_add` and `abs_diff` work. Plain `+ - * / %` already reject the spend on overflow; write other logic with `if`. |
 | `amount.to_be_bytes()`, `[x as u8, ..]` from runtime values | not yet | There is no integer-to-bytes conversion. If the bytes are hashed or signed, take them as a `[u8; N]` argument and decode the number from them with shifts. |
 | `array[i]` with a variable or constant `i`; `array[0] = x` | not yet | A literal position (`array[0]`), `let [a, b] = array;`, and building a new array. |
 | `a != b` on your own type; default trait methods; generic functions | not yet | `!(a == b)`. A trait method works when implemented directly for a concrete type in your crate; otherwise write a concrete function. |
@@ -42,7 +42,8 @@ These work as in ordinary Rust:
 - helper functions, recursion, and shared references to these values (`&T` parameters);
 - trait methods and operators (`impl Mul for MyType`, derived `PartialEq`) implemented
   directly for a concrete type in your crate;
-- `as` between integer types and `const` items;
+- `as` between integer types, `const` items, and the integer helpers `min`, `max`,
+  and unsigned `saturating_sub`, `saturating_add` and `abs_diff`;
 - `assert!`, `assert_eq!`, `assert_ne!`, `panic!()`, `unreachable!()` and `debug_assert!`,
   with or without a literal message.
 
@@ -118,6 +119,12 @@ authenticate installed bytes. See
   language items. Inclusive ranges, `rev`, `step_by`, array and slice iterators
   and iterator adapters remain rejected. A loop that never ends exhausts the VM
   cost budget; that is a resource failure, not a policy rejection.
+- `min` and `max` on fixed-width integers (methods and `core::cmp::min/max`),
+  and on unsigned integers `saturating_sub`, `saturating_add` and `abs_diff`.
+  They lower to the comparison and checked arithmetic that define them, reached
+  only on the branch where it cannot overflow, and are recognized by their
+  actual core identities at a primitive integer type. A local method with the
+  same name keeps its own body.
 - Trait methods that rustc resolves to one concrete, nongeneric implementation
   in the local crate or the SDK: a local trait implemented for a local type,
   operator traits such as `Mul`, and `PartialEq::eq` (derived or hand-written).
