@@ -7,7 +7,7 @@ use chia_bls::{SecretKey, Signature};
 use chia_protocol::{Bytes32, SpendBundle};
 use chia_sdk_test::{Simulator, SimulatorError};
 use chialisp_oxide_backend_experiment::{
-    Execution, Outcome, assemble_value, disassemble_value, execute, parse_value,
+    Execution, Outcome, Value as Clvm, assemble_value, disassemble_value, execute, parse_value,
 };
 use chialisp_oxide_ir::{Environment, Program, Type};
 use chialisp_oxide_simulator as simulator;
@@ -28,6 +28,8 @@ Write integers in decimal, byte arrays as `0x` hex of the exact length, bools
 as `1` or `()`, tuples/arrays/structs as nested lists, and an Option as `()`
 for None or `(VALUE)` for Some. `run` with no arguments shows each shape.
 
+  --curry '(...)'  Curry these values onto the export first (standard currying);
+                   they become its leading parameters and --solution supplies the rest.
   --max-cost N   VM cost budget (default 11000000000).
   --json         Machine-readable result.
   Build options such as --manifest-path, -p, --features and --no-optimize apply.
@@ -46,6 +48,10 @@ simulator, and submits a spend of it with the solution. Consensus rules apply:
 amounts, announcements, timelocks and BLS signatures are really checked.
 
   --amount MOJOS      Value of the funded coin (default 1000).
+  --curry '(...)'     Spend a curried instance: these values become the export's
+                      leading parameters and the coin is locked by the curried puzzle.
+  --fund MOJOS        Add a plain coin of this value to the same bundle, so the
+                      puzzle can create more value than its own coin holds.
   --test-key NAME     Sign with the throwaway key from `test-key NAME`; repeatable.
   --secret-key HEX    Sign with this 32-byte BLS secret key; repeatable.
   --blocks N          Farm N empty blocks between funding and spending. Each block
@@ -56,9 +62,11 @@ amounts, announcements, timelocks and BLS signatures are really checked.
   --json              Machine-readable result.
   Build options such as --manifest-path, -p, --features and --no-optimize apply.
 
+In --solution, `@self` is the puzzle hash of the coin being spent and
+`@module` is the export's own (uncurried) hash; --curry accepts `@module`.
 Only requirements matching a supplied key are signed, so a missing key shows
-the real consensus rejection. The export is used as the whole puzzle; curried
-instances and multi-coin spends need a Rust test with the simulator instead.
+the real consensus rejection. Spends of several puzzle coins at once, singletons
+and CATs need a Rust test with the simulator instead.
 Exit status: 0 accepted, 2 rejected, 3 inconclusive.";
 
 const TEST_KEY_USAGE: &str = "\
@@ -75,6 +83,8 @@ const DEFAULT_MAX_COST: u64 = 11_000_000_000;
 struct Request {
     export: Option<String>,
     solution: Option<String>,
+    curry: Option<String>,
+    fund: u64,
     max_cost: Option<u64>,
     json: bool,
     amount: Option<u64>,
@@ -114,6 +124,8 @@ fn parse(args: &[String], spend: bool) -> Result<Option<Request>> {
                 request.max_cost = Some(value("a positive number")?.parse()?);
             }
             "--json" => request.json = true,
+            "--curry" => request.curry = Some(value("a list of CLVM values such as '(600)'")?),
+            "--fund" if spend => request.fund = value("a number of mojos")?.parse()?,
             "--amount" if spend => request.amount = Some(value("a number of mojos")?.parse()?),
             "--blocks" if spend => request.blocks = value("a block count")?.parse()?,
             "--seconds" if spend => request.seconds = value("a number of seconds")?.parse()?,
@@ -357,6 +369,115 @@ fn exit(code: i32) -> Result<()> {
     Ok(())
 }
 
+/// Canonical CLVM serialization of a parsed value.
+fn serialize(value: &Clvm, out: &mut Vec<u8>) {
+    match value {
+        Clvm::Pair(first, rest) => {
+            out.push(0xff);
+            serialize(first, out);
+            serialize(rest, out);
+        }
+        Clvm::Atom(bytes) => match bytes.len() {
+            0 => out.push(0x80),
+            1 if bytes[0] < 0x80 => out.push(bytes[0]),
+            length if length < 0x40 => {
+                out.push(0x80 | length as u8);
+                out.extend(bytes);
+            }
+            length if length < 0x2000 => {
+                out.extend([0xc0 | (length >> 8) as u8, length as u8]);
+                out.extend(bytes);
+            }
+            length => {
+                out.extend([
+                    0xe0 | (length >> 16) as u8,
+                    (length >> 8) as u8,
+                    length as u8,
+                ]);
+                out.extend(bytes);
+            }
+        },
+    }
+}
+
+/// The standard curry of `module` with `arguments`:
+/// `(a (q . module) (c (q . A1) (c (q . A2) ... 1)))`.
+fn curried(module: &[u8], arguments: &[&Clvm]) -> Vec<u8> {
+    let mut environment = vec![0x01];
+    for argument in arguments.iter().rev() {
+        let mut next = vec![0xff, 0x04, 0xff, 0xff, 0x01];
+        serialize(argument, &mut next);
+        next.push(0xff);
+        next.extend(&environment);
+        next.push(0x80);
+        environment = next;
+    }
+    let mut program = vec![0xff, 0x02, 0xff, 0xff, 0x01];
+    program.extend(module);
+    program.push(0xff);
+    program.extend(&environment);
+    program.push(0x80);
+    program
+}
+
+/// The puzzle actually executed or spent and the complete typed environment
+/// it sees: the export itself, or its curried instance.
+struct Instance {
+    puzzle: Vec<u8>,
+    solution_text: String,
+    /// Curried values followed by the solution's items, for the shape hint.
+    environment: Vec<u8>,
+}
+
+fn instance(export: &Export, request: &Request, solution_text: &str) -> Result<Instance> {
+    let module_hash = format!("0x{}", export.tree_hash);
+    let mut arguments = None;
+    let puzzle = match &request.curry {
+        None => export.bytes.clone(),
+        Some(text) => {
+            ensure!(
+                !text.contains("@self"),
+                "--curry cannot use @self (the instance hash depends on the curried values); \
+                 use @module for the export's own hash"
+            );
+            let value = parse_value(
+                &assemble_value(&text.replace("@module", &module_hash))
+                    .context("could not read --curry as a CLVM value")?,
+            )?;
+            let items = value
+                .list()
+                .context("--curry takes a list of values in parentheses")?;
+            let puzzle = curried(&export.bytes, &items);
+            arguments = Some(value);
+            puzzle
+        }
+    };
+    let self_hash = format!("0x{}", hex::encode(simulator::puzzle_hash(&puzzle)?));
+    let solution_text = solution_text
+        .replace("@self", &self_hash)
+        .replace("@module", &module_hash);
+    let solution =
+        assemble_value(&solution_text).context("could not read --solution as a CLVM value")?;
+    // Curried values precede the solution's own items in the environment.
+    let environment = match &arguments {
+        None => solution.clone(),
+        Some(arguments) => {
+            let mut joined = parse_value(&solution)?;
+            for item in arguments.list().unwrap_or_default().into_iter().rev() {
+                joined = Clvm::Pair(Box::new(item.clone()), Box::new(joined));
+            }
+            let mut bytes = vec![];
+            serialize(&joined, &mut bytes);
+            bytes
+        }
+    };
+    Ok(Instance {
+        puzzle,
+        solution_text,
+        environment,
+    })
+}
+
 pub fn run(args: &[String]) -> Result<()> {
     let Some(request) = parse(args, false)? else {
         println!("{RUN_USAGE}");
@@ -374,9 +495,10 @@ pub fn run(args: &[String]) -> Result<()> {
             signature(&export.program)
         )
     })?;
+    let instance = instance(export, &request, solution)?;
     let execution = execute(
-        &export.bytes,
-        solution,
+        &instance.puzzle,
+        &instance.solution_text,
         request.max_cost.unwrap_or(DEFAULT_MAX_COST),
     )
     .context("could not read --solution as a CLVM value")?;
@@ -385,7 +507,8 @@ pub fn run(args: &[String]) -> Result<()> {
             "{}",
             serde_json::to_string_pretty(&json!({
                 "entry": export.entry, "tree_hash": export.tree_hash,
-                "solution": solution, "execution": execution,
+                "puzzle_hash": hex::encode(simulator::puzzle_hash(&instance.puzzle)?),
+                "solution": instance.solution_text, "execution": execution,
             }))?
         );
     } else if let Outcome::Accepted { output_hex } = &execution.outcome {
@@ -401,7 +524,7 @@ pub fn run(args: &[String]) -> Result<()> {
     } else {
         println!(
             "{}",
-            describe_failure(&execution, &export.program, &assemble_value(solution)?)
+            describe_failure(&execution, &export.program, &instance.environment)
         );
     }
     exit(exit_code(&execution))
@@ -422,15 +545,16 @@ pub fn spend(args: &[String]) -> Result<()> {
         .context("--solution is required, for example '(101)'")?;
     let exports = built(&request)?;
     let export = select(&exports, wanted)?;
-    let solution =
-        assemble_value(solution_text).context("could not read --solution as a CLVM value")?;
+    let instance = instance(export, &request, solution_text)?;
+    let solution = assemble_value(&instance.solution_text)
+        .context("could not read --solution as a CLVM value")?;
     let amount = request.amount.unwrap_or(1_000);
 
     // Show the conditions first: a spend the program itself rejects never
     // reaches condition validation.
-    let execution = execute(&export.bytes, solution_text, DEFAULT_MAX_COST)?;
+    let execution = execute(&instance.puzzle, &instance.solution_text, DEFAULT_MAX_COST)?;
     let Outcome::Accepted { output_hex } = &execution.outcome else {
-        let message = describe_failure(&execution, &export.program, &solution);
+        let message = describe_failure(&execution, &export.program, &instance.environment);
         if request.json {
             println!(
                 "{}",
@@ -447,12 +571,22 @@ pub fn spend(args: &[String]) -> Result<()> {
     let warning = crate::shape::stray_condition_warning(&parse_value(&output)?);
 
     let mut ledger = Simulator::new();
-    let coin = simulator::create_coin(&mut ledger, &export.bytes, amount)?;
+    let coin = simulator::create_coin(&mut ledger, &instance.puzzle, amount)?;
+    // `--fund` adds a coin anyone can spend whose solution asks for nothing,
+    // so its whole value is available to the puzzle's own conditions.
+    const ANYONE: &[u8] = &[0x01];
+    let funding = (request.fund > 0)
+        .then(|| simulator::create_coin(&mut ledger, ANYONE, request.fund))
+        .transpose()?;
     for _ in 0..request.blocks {
         ledger.create_block();
     }
     ledger.pass_time(request.seconds);
-    let spends = vec![simulator::coin_spend(coin, &export.bytes, &solution)?];
+    let mut spends = vec![simulator::coin_spend(coin, &instance.puzzle, &solution)?];
+    if let Some(funding) = funding {
+        spends.push(simulator::coin_spend(funding, ANYONE, &[0x80])?);
+    }
+    let amount = amount + request.fund;
     let signature = if request.keys.is_empty() {
         Signature::default()
     } else {
@@ -513,8 +647,8 @@ pub fn spend(args: &[String]) -> Result<()> {
                      block. Add `--blocks 1` (or more) so the coin is confirmed first.",
                 ),
                 "MintingCoin" => Some(
-                    "The spend creates more value than the coin holds. `spend` funds a single \
-                     coin; raise `--amount`, or test a multi-coin spend from a Rust test.",
+                    "The spend creates more value than its coins hold. Raise `--amount`, or add \
+                     `--fund MOJOS` to put a plain funding coin in the same bundle.",
                 ),
                 "InvalidCondition" => Some(
                     "A returned item is not a well-formed condition, for example an empty \

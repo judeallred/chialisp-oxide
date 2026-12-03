@@ -196,3 +196,178 @@ fn a_scaffolded_package_builds_runs_and_spends_outside_the_workspace() {
     assert_eq!(unknown.status.code(), Some(1));
     assert!(text(&unknown).contains("first_puzzle::pay"));
 }
+
+const INSTANCES: &str = r#"
+use chialisp_oxide::{
+    Amount, AssertMyAmount, AssertMyPuzzleHash, CreateCoin, PuzzleHash, assert_my_amount,
+    assert_my_puzzle_hash, create_coin,
+};
+
+const RECIPIENT: PuzzleHash = PuzzleHash([0x42; 32]);
+
+/// `cap` and `total` are curried; the spender supplies its own puzzle hash and
+/// an amount. The remainder returns to the same curried instance.
+#[chialisp_oxide::puzzle]
+pub fn vault(
+    cap: u64,
+    total: u64,
+    me: PuzzleHash,
+    amount: u64,
+) -> (AssertMyAmount, AssertMyPuzzleHash, CreateCoin, CreateCoin) {
+    assert!(amount <= cap, "over the cap");
+    (
+        assert_my_amount(Amount::from_mojos(total)),
+        assert_my_puzzle_hash(me),
+        create_coin(RECIPIENT, Amount::from_mojos(amount)),
+        create_coin(me, Amount::from_mojos(total - amount)),
+    )
+}
+
+/// Pays out more than its own coin holds.
+#[chialisp_oxide::puzzle]
+pub fn topup(extra: u64) -> (AssertMyAmount, CreateCoin) {
+    (
+        assert_my_amount(Amount::from_mojos(1000)),
+        create_coin(RECIPIENT, Amount::from_mojos(1000 + extra)),
+    )
+}
+"#;
+
+#[test]
+fn curried_instances_self_hashes_and_funding_coins_reach_consensus() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let scratch = Scratch(
+        std::env::temp_dir().join(format!("chialisp-oxide-instances-{}", std::process::id())),
+    );
+    let _ = std::fs::remove_dir_all(&scratch.0);
+    std::fs::create_dir_all(&scratch.0).unwrap();
+    let target = scratch.0.join("target");
+    let sdk = root.join("crates/chialisp-oxide");
+    let created = launcher(
+        &scratch.0,
+        &target,
+        &["new", "instances", "--sdk-path", sdk.to_str().unwrap()],
+    );
+    assert!(created.status.success(), "{}", text(&created));
+    let package = scratch.0.join("instances");
+    std::fs::write(package.join("src/lib.rs"), INSTANCES).unwrap();
+    let run = |args: &[&str]| {
+        let mut all = args.to_vec();
+        all.push("--offline");
+        launcher(&package, &target, &all)
+    };
+
+    // The curried instance pays 100 and recreates itself with the remainder.
+    let spent = run(&[
+        "spend",
+        "vault",
+        "--curry",
+        "(600 1000)",
+        "--solution",
+        "(@self 100)",
+        "--json",
+    ]);
+    assert_eq!(spent.status.code(), Some(0), "{}", text(&spent));
+    let report: serde_json::Value = serde_json::from_slice(&spent.stdout).unwrap();
+    assert_eq!(report["status"], "accepted");
+    assert_eq!(report["fee"], 0);
+    let own = report["puzzle_hash"].as_str().unwrap().to_owned();
+    let created = report["created"].as_array().unwrap();
+    assert_eq!(created.len(), 2);
+    assert!(
+        created
+            .iter()
+            .any(|coin| coin["puzzle_hash"] == own.as_str() && coin["amount"] == 900)
+    );
+    assert!(
+        created
+            .iter()
+            .any(|coin| coin["puzzle_hash"] == "42".repeat(32).as_str() && coin["amount"] == 100)
+    );
+
+    // A different curried cap is a different coin puzzle.
+    let other = run(&[
+        "spend",
+        "vault",
+        "--curry",
+        "(601 1000)",
+        "--solution",
+        "(@self 100)",
+        "--json",
+    ]);
+    let other: serde_json::Value = serde_json::from_slice(&other.stdout).unwrap();
+    assert_ne!(other["puzzle_hash"], report["puzzle_hash"]);
+
+    // The module hash is not the instance hash: consensus rejects the claim.
+    let wrong = run(&[
+        "spend",
+        "vault",
+        "--curry",
+        "(600 1000)",
+        "--solution",
+        "(@module 100)",
+        "--json",
+    ]);
+    assert_eq!(wrong.status.code(), Some(2), "{}", text(&wrong));
+    let wrong: serde_json::Value = serde_json::from_slice(&wrong.stdout).unwrap();
+    assert_eq!(wrong["consensus_error"], "AssertMyPuzzleHashFailed");
+
+    // The curried cap is enforced by the puzzle, and a mis-shaped remainder is
+    // explained against the full parameter list.
+    let over = run(&[
+        "run",
+        "vault",
+        "--curry",
+        "(600 1000)",
+        "--solution",
+        "(@self 601)",
+    ]);
+    assert_eq!(over.status.code(), Some(2), "{}", text(&over));
+    assert!(
+        text(&over).contains("your puzzle's own logic rejected it"),
+        "{}",
+        text(&over)
+    );
+    let padded = run(&[
+        "run",
+        "vault",
+        "--curry",
+        "(600 1000)",
+        "--solution",
+        "(@self 0x0064)",
+    ]);
+    assert!(
+        text(&padded).contains("argument `amount`"),
+        "{}",
+        text(&padded)
+    );
+    let self_in_curry = run(&[
+        "run",
+        "vault",
+        "--curry",
+        "(@self 1000)",
+        "--solution",
+        "(@self 1)",
+    ]);
+    assert_eq!(self_in_curry.status.code(), Some(1));
+    assert!(text(&self_in_curry).contains("--curry cannot use @self"));
+
+    // Creating more value than the coin holds needs a funding coin.
+    let minted = run(&["spend", "topup", "--solution", "(250)", "--json"]);
+    assert_eq!(minted.status.code(), Some(2), "{}", text(&minted));
+    let minted: serde_json::Value = serde_json::from_slice(&minted.stdout).unwrap();
+    assert_eq!(minted["consensus_error"], "MintingCoin");
+    let funded = run(&[
+        "spend",
+        "topup",
+        "--solution",
+        "(250)",
+        "--fund",
+        "300",
+        "--json",
+    ]);
+    assert_eq!(funded.status.code(), Some(0), "{}", text(&funded));
+    let funded: serde_json::Value = serde_json::from_slice(&funded.stdout).unwrap();
+    assert_eq!(funded["fee"], 50);
+    assert_eq!(funded["created"][0]["amount"], 1250);
+}

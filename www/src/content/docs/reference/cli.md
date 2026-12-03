@@ -51,9 +51,20 @@ Four commands cover the first-run workflow; each prints its options with `--help
 
 `run` and `spend` accept the build options below and always execute the bundle
 they just built, never an older artifact. `--json` selects machine-readable
-output. `spend` uses the export itself as the whole puzzle of one coin; curried
-instances, singletons, CATs and multi-coin spends need a Rust test with the
-simulator. Neither command touches a network.
+output. Neither command touches a network.
+
+- `--curry '(A B)'` curries those values onto the export with the standard
+  curry form. They become its leading parameters, `--solution` supplies the
+  rest, and `spend` locks the coin with the curried instance's puzzle hash.
+- In `--solution`, `@self` is the puzzle hash of the coin being spent and
+  `@module` is the export's own hash, so a puzzle that returns change to itself
+  can be exercised without copying a hash that changes on every edit:
+  `spend vault --curry '(600 1000)' --solution '(@self 100)'`.
+- `spend --fund MOJOS` adds a plain coin of that value to the same bundle, for
+  a puzzle that creates more value than its own coin holds.
+
+Spends of several puzzle coins together, singletons and CATs still need a Rust
+test with the simulator.
 
 ### Package and build options
 
