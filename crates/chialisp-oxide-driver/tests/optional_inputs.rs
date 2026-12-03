@@ -254,8 +254,8 @@ fn actual_optional_entries_and_matches_keep_native_shapes_and_strictness() {
 fn optional_inputs_do_not_admit_methods_borrows_or_hidden_payloads() {
     let fixture = Fixture::with_sdk_alias("chialisp_oxide");
     for source in [
-        "#[chialisp_oxide::puzzle]pub fn p(v:Option<u8>)->bool{v.is_some()}",
-        "#[chialisp_oxide::puzzle]pub fn p(v:Option<u8>)->u8{v.unwrap()}",
+        "#[chialisp_oxide::puzzle]pub fn p(v:Option<u8>)->Option<u8>{v.or(Some(1))}",
+        "#[chialisp_oxide::puzzle]pub fn p(v:Option<u8>)->bool{v.is_some_and(|x|x>1)}",
         "#[chialisp_oxide::puzzle]pub fn p(v:&Option<u8>)->u8{match v{Some(x)=>*x,None=>0}}",
         "#[chialisp_oxide::puzzle]pub fn p(v:Option<u8>)->u8{match v{Some(ref x)=>*x,None=>0}}",
         "#[chialisp_oxide::puzzle]pub fn p(_:Option<[&'static u8;0]>)->u8{7}",

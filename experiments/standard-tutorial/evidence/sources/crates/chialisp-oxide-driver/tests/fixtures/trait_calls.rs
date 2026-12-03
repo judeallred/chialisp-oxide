@@ -69,6 +69,26 @@ pub fn custom(a: u64, b: u64, scale: u64) -> (bool, u64) {
     (Parity(a) == Parity(b), (Seconds(a) * Percent(scale)).0)
 }
 
+/// A type whose `ne` is overridden to a constant: it must not be replaced by
+/// the negation of `eq`.
+#[derive(Clone, Copy)]
+#[repr(transparent)]
+pub struct Stubborn(pub u64);
+impl PartialEq for Stubborn {
+    fn eq(&self, other: &Self) -> bool {
+        self.0 == other.0
+    }
+    #[allow(clippy::partialeq_ne_impl)]
+    fn ne(&self, _: &Self) -> bool {
+        false
+    }
+}
+
+#[chialisp_oxide::puzzle]
+pub fn inequality(a: u64, b: u64) -> (bool, bool) {
+    (Seconds(a) != Seconds(b), Stubborn(a) != Stubborn(b))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -84,5 +104,7 @@ mod tests {
         assert_eq!(custom(3, 5, 10), (true, 0));
         assert_eq!(custom(3, 4, 100), (false, 3));
         assert!(std::panic::catch_unwind(|| custom(u64::MAX, 1, 2)).is_err());
+        assert_eq!(inequality(3, 4), (true, false));
+        assert_eq!(inequality(4, 4), (false, false));
     }
 }

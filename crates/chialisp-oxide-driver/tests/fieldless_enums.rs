@@ -45,7 +45,7 @@ fn enum_values_match_native_rust_and_unknown_variants_reject_in_both_modes() {
         String::from_utf8_lossy(&output.stderr)
     );
     let programs = fixture.exports();
-    assert_eq!(programs.len(), 6);
+    assert_eq!(programs.len(), 7);
     let byte = Type::Int {
         bits: 8,
         signed: false,
@@ -79,6 +79,8 @@ fn enum_values_match_native_rust_and_unknown_variants_reject_in_both_modes() {
         ("equality", "(() 1)", Some("(() 1 1)")),
         ("equality", "(2 ())", Some("(() 1 ())")),
         ("equality", "(3 1)", None),
+        ("inequality", "(1 1)", Some("(() 1)")),
+        ("inequality", "(() 2)", Some("(1 ())")),
         ("single", "(() 1)", Some("(() 1)")),
         ("single", "(1 1)", None),
         ("single", "(() 2)", None),
@@ -171,11 +173,6 @@ fn enums_outside_the_fieldless_profile_remain_rejected() {
             "enum to integer cast",
             "#[derive(Clone,Copy)] pub enum Side{Left,Right} #[chialisp_oxide::puzzle] pub fn puzzle(v:Side)->u8{v as u8}",
             "chialisp-oxide",
-        ),
-        (
-            "derived inequality",
-            "#[derive(Clone,Copy,PartialEq)] pub enum Side{Left,Right} #[chialisp_oxide::puzzle] pub fn puzzle(v:Side)->bool{v!=Side::Left}",
-            "!(a == b)",
         ),
         (
             "enum field in a record",

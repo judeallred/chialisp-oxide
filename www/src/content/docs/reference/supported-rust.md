@@ -7,7 +7,9 @@ A puzzle is real Rust, but only part of the language compiles to CLVM. Code
 outside your `#[chialisp_oxide::puzzle]` functions (tests, host tooling) can
 use all of Rust; everything those functions call must stay inside the subset.
 `cargo chialisp-oxide check` reports the first construct it cannot compile,
-with advice on what to write instead.
+with advice on what to write instead, and lists the other unsupported library
+calls in the same puzzle so they can be fixed together. Unsupported types and
+statements are still reported one at a time.
 
 ## What to write instead
 
@@ -18,11 +20,11 @@ with advice on what to write instead.
 | An enum inside a tuple, struct or `Option` parameter | not yet | Give the enum its own parameter: only top-level enum parameters are range-checked. |
 | `Vec<T>`, `String`, `&str`, slices other than `&[u8]` | no | Fixed arrays, tuples and structs with named fields. |
 | A list of conditions whose length or kinds vary | limited | Return a tuple with one element per condition. An optional condition is only correct as the tail of a `Cons<First, Option<Last>>`. An `Option<Condition>` or an array of conditions *inside a tuple* compiles but is not enforced by consensus; the build, `run` and `spend` warn about it. |
-| `option.map(..)`, `.unwrap_or(..)`, `.is_some()`, `.expect(..)`, `?` | not yet | `match`, `if let`, `let ... else`, `matches!`. |
+| `option.map(..)`, `.expect(..)`, `.unwrap_or_else(..)`, `?` | not yet | `is_some`, `is_none`, `unwrap_or` and `unwrap` work. For the rest use `match`, `if let`, `let ... else`, `matches!`. |
 | `a.checked_add(b)`, `a.wrapping_add(b)`, `a.pow(n)`, `a.clamp(x, y)`, signed `saturating_*` | not yet | `a.min(b)`, `a.max(b)` and unsigned `saturating_sub`, `saturating_add` and `abs_diff` work. Plain `+ - * / %` already reject the spend on overflow; write other logic with `if`. |
 | `amount.to_be_bytes()`, `[x as u8, ..]` from runtime values | not yet | There is no integer-to-bytes conversion. If the bytes are hashed or signed, take them as a `[u8; N]` argument and decode the number from them with shifts. |
 | `array[i]` with a variable or constant `i`; `array[0] = x` | not yet | A literal position (`array[0]`), `let [a, b] = array;`, and building a new array. |
-| `a != b` on your own type; default trait methods; generic functions | not yet | `!(a == b)`. A trait method works when implemented directly for a concrete type in your crate; otherwise write a concrete function. |
+| Default trait methods; generic functions | not yet | A trait method works when implemented directly for a concrete type in your crate (including `==` and `!=` from `PartialEq`); otherwise write a concrete function. |
 | Closures passed to `Option::map`, `bool::then` and similar | not yet | `match` or `if`. |
 | `usize`, `isize`, `bool as u8`, `u128::from(x)`, `enum as u8` | no | `u8`–`u128`/`i8`–`i128`, `if flag { 1 } else { 0 }`, `x as u128`, `match`. |
 | `&mut T`, `static` items, tuple structs with several fields | no | Values and reassignment of whole locals, `const` items, structs with named fields. |
@@ -34,8 +36,9 @@ These work as in ordinary Rust:
 - structs with named fields (as arguments, results, constants and locals), single-field
   `#[repr(transparent)]` newtypes, and methods taking `self` or `&self`;
 - enums whose variants carry no data: as parameters, results, constants and locals, with
-  `match`, `matches!` and derived `==`;
-- `Option<T>` arguments and values with `match`/`if let`/`let ... else`;
+  `match`, `matches!` and derived `==`/`!=`;
+- `Option<T>` arguments and values with `match`/`if let`/`let ... else` and the
+  methods `is_some`, `is_none`, `unwrap_or` and `unwrap`;
 - `if`, `match` on integers and booleans, early `return`;
 - `while`, `loop` with `break` and `continue`, and `for i in start..end` over integers,
   including nested loops;
@@ -109,7 +112,7 @@ authenticate installed bytes. See
   unsigned byte. An exported enum parameter is range-checked before the body
   runs, so a solution byte that names no variant rejects; an enum nested inside
   another exported parameter type is refused. `match`, `matches!` and derived
-  `==` work; `as` casts and `!=` do not.
+  `==`/`!=` work; `as` casts do not.
 - `while` and `loop`, with `break`, `continue` and early `return`, including
   nested loops and loops inside helpers. Each loop header becomes a recursive
   runtime function whose parameters are the variables live across an
@@ -128,8 +131,9 @@ authenticate installed bytes. See
 - Trait methods that rustc resolves to one concrete, nongeneric implementation
   in the local crate or the SDK: a local trait implemented for a local type,
   operator traits such as `Mul`, and `PartialEq::eq` (derived or hand-written).
-  The implementation's real body is lowered like any helper. Default methods
-  (including `!=`), generic implementations, `dyn` dispatch and library
+  The implementation's real body is lowered like any helper. `!=` on a type
+  that does not override `ne` is the core default, the negation of that `eq`.
+  Other default methods, generic implementations, `dyn` dispatch and library
   implementations remain rejected.
 - Shared references to supported plain values: `&T` parameters, `&self`
   methods and local borrows of integers, booleans, byte arrays, tuples, arrays,

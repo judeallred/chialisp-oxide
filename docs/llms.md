@@ -136,8 +136,8 @@ None is exact nil and Some is one proper-list element containing a completely
 validated payload. The strict export environment adds its usual argument list,
 so a single None argument is `(())`, not a missing environment argument.
 Local state records can be carried as `Option<State>` while their own field
-profile remains closed. Generic Option methods (`unwrap`, `map`, `is_some`),
-`&Option`, custom enums and Some CTFE remain unsupported. Version-6/7 optional
+profile remains closed. `is_some`, `is_none`, `unwrap_or` and `unwrap` work; other Option methods (`map`,
+`expect`, `?`), `&Option` values, enums that carry data and Some CTFE remain unsupported. Version-6/7 optional
 exports retain their previous output-only contracts. Read
 [optional values](https://judeallred.github.io/chialisp-oxide/reference/optional-lists/) for framing and evidence scope.
 

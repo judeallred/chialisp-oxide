@@ -44,7 +44,7 @@ fn resolved_trait_methods_run_their_real_bodies_in_both_modes() {
         String::from_utf8_lossy(&output.stderr)
     );
     let programs = fixture.exports();
-    assert_eq!(programs.len(), 4);
+    assert_eq!(programs.len(), 5);
     let home = format!("0x{}", "42".repeat(32));
     let away = format!("0x{}", "41".repeat(32));
     let sdk_same = format!("({home} 7)");
@@ -61,6 +61,9 @@ fn resolved_trait_methods_run_their_real_bodies_in_both_modes() {
         // The hand-written `eq` compares parity, not bytes.
         ("custom", "(3 5 10)", Some("(1 ())")),
         ("custom", "(3 4 100)", Some("(() 3)")),
+        // `!=` negates the derived `eq`; an overriding `ne` runs as written.
+        ("inequality", "(3 4)", Some("(1 ())")),
+        ("inequality", "(4 4)", Some("(() ())")),
         // The callee's checked multiplication overflows.
         ("custom", &overflow, None),
     ];
@@ -96,10 +99,6 @@ fn unresolved_generic_and_foreign_trait_calls_remain_rejected() {
         (
             "default method",
             "pub trait Fee{fn rate(self)->u64; fn fee(self,a:u64)->u64 where Self:Sized{a*self.rate()/100}} #[derive(Clone,Copy)] pub struct Flat; impl Fee for Flat{fn rate(self)->u64{2}} #[chialisp_oxide::puzzle] pub fn puzzle(a:u64)->u64{Flat.fee(a)}",
-        ),
-        (
-            "inequality through the core default",
-            "#[derive(Clone,Copy,PartialEq)] #[repr(transparent)] pub struct S(pub u64); #[chialisp_oxide::puzzle] pub fn puzzle(a:u64,b:u64)->bool{S(a)!=S(b)}",
         ),
         (
             "generic implementation",

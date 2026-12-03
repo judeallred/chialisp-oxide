@@ -173,3 +173,45 @@ fn assertion_macros_report_the_authors_line_not_the_standard_library() {
     assert!(line.contains("src/lib.rs:2:"), "{line}");
     assert!(!line.contains("/rustc/"), "{line}");
 }
+
+#[test]
+fn a_rejection_also_lists_the_other_unsupported_calls_in_the_puzzle() {
+    let fixture = Fixture::with_sdk_alias("chialisp_oxide");
+    fixture.source(
+        "fn helper(a:u64)->u64{a.wrapping_mul(3)}\n#[chialisp_oxide::puzzle] pub fn puzzle(a:u64,b:u64,v:Option<u64>)->u64{\nlet first=a.checked_add(b).unwrap_or(0);\nlet second=v.map(|x|x+1).unwrap_or(2);\nlet third=a.pow(2);\nfirst+second+third+helper(b)+a.min(b)}",
+    );
+    let lowered = fixture.cargo(true);
+    assert!(!lowered.status.success());
+    let error = String::from_utf8_lossy(&lowered.stderr);
+    // The first rejection is reported as before.
+    assert!(error.contains("src/lib.rs:3:"), "{error}");
+    assert!(error.contains("checked_add` is unsupported"), "{error}");
+    // The others follow in source order, including one inside a local helper.
+    let note = error
+        .split("also calls these functions")
+        .nth(1)
+        .unwrap_or_else(|| panic!("{error}"));
+    let positions: Vec<_> = ["wrapping_mul", "Option::<T>::map", "::pow"]
+        .iter()
+        .map(|name| note.find(name).unwrap_or_else(|| panic!("{name}: {note}")))
+        .collect();
+    assert!(positions.windows(2).all(|pair| pair[0] < pair[1]), "{note}");
+    assert!(
+        note.contains("src/lib.rs:1:")
+            && note.contains("src/lib.rs:4:")
+            && note.contains("src/lib.rs:5:")
+    );
+    // Admitted calls are not listed, and the first one is not repeated.
+    let listed = note.split("= help").next().unwrap();
+    for admitted in ["unwrap_or", "::min", "checked_add"] {
+        assert!(!listed.contains(admitted), "{admitted}: {listed}");
+    }
+    assert!(fixture.exports().is_empty());
+
+    // A puzzle with a single problem gets no such note.
+    let fixture = Fixture::with_sdk_alias("chialisp_oxide");
+    fixture.source("#[chialisp_oxide::puzzle] pub fn puzzle(a:u64)->u64{a.pow(2)}");
+    let lowered = fixture.cargo(true);
+    assert!(!lowered.status.success());
+    assert!(!String::from_utf8_lossy(&lowered.stderr).contains("also calls these functions"));
+}

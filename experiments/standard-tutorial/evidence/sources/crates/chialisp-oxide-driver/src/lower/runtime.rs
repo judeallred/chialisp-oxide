@@ -216,7 +216,9 @@ impl<'tcx> Lowerer<'tcx> {
                             })?);
                             continue;
                         }
-                        let resolved = self.resolved_trait_callee(body, function_ty);
+                        let resolved = self
+                            .negated_eq_callee(body, function_ty)
+                            .or_else(|| self.resolved_trait_callee(body, function_ty));
                         let id = &resolved.unwrap_or(*id);
                         let name = self.tcx.def_path_str(*id);
                         if self.panic_function(*id) {
@@ -226,6 +228,14 @@ impl<'tcx> Lowerer<'tcx> {
                             pending.push(target.ok_or_else(|| {
                                 self.error(span, "panic message construction must return")
                             })?);
+                            continue;
+                        }
+                        if self.option_method(body, func, args, span)?.is_some() {
+                            pending.push(
+                                target.ok_or_else(|| {
+                                    self.error(span, "Option methods must return")
+                                })?,
+                            );
                             continue;
                         }
                         if self.optional_method(*id) {
@@ -758,6 +768,10 @@ impl<'tcx> Lowerer<'tcx> {
                     if self.range_iterator_borrow(body, rvalue) {
                         continue;
                     }
+                    // `&option` for `is_some`/`is_none` is resolved at the call.
+                    if self.option_method_borrow(body, rvalue, statement_span)? {
+                        continue;
+                    }
                     if !place.projection.is_empty()
                         && self
                             .named_struct_fields(body.local_decls[place.local].ty, statement_span)?
@@ -1054,10 +1068,51 @@ impl<'tcx> Lowerer<'tcx> {
                         let ty::FnDef(id, _) = func.ty(&body.local_decls, self.tcx).kind() else {
                             return Err(self.error(span, "indirect function calls are unsupported"));
                         };
+                        let callee_ty = func.ty(&body.local_decls, self.tcx);
+                        let negated = self.negated_eq_callee(body, callee_ty);
                         let resolved =
-                            self.resolved_trait_callee(body, func.ty(&body.local_decls, self.tcx));
+                            negated.or_else(|| self.resolved_trait_callee(body, callee_ty));
                         let id = &resolved.unwrap_or(*id);
-                        if let Some(call) = self.range_call(body, func, args, span)? {
+                        if let Some(method) = self.option_method(body, func, args, span)? {
+                            let optional = match &method.receiver {
+                                super::option_methods::OptionReceiver::Operand => {
+                                    self.operand(body, &args[0].node, &locals, args[0].span)?
+                                }
+                                super::option_methods::OptionReceiver::Place(place) => {
+                                    self.place(body, *place, &locals, span)?
+                                }
+                            };
+                            let fallback = if method.kind
+                                == super::option_methods::OptionKind::UnwrapOr
+                            {
+                                Some(self.operand(body, &args[1].node, &locals, args[1].span)?)
+                            } else {
+                                None
+                            };
+                            let value = method.expression(
+                                optional,
+                                fallback,
+                                self.error(span, "Option::unwrap on None rejects the puzzle"),
+                            );
+                            self.runtime_bind(
+                                body,
+                                (*destination, method.result.clone(), value),
+                                &mut locals,
+                                &mut bindings,
+                                runtime,
+                                span,
+                            )?;
+                            self.runtime_block(
+                                body,
+                                target.ok_or_else(|| {
+                                    self.error(span, "Option methods must return")
+                                })?,
+                                locals,
+                                path,
+                                runtime,
+                                patterns,
+                            )?
+                        } else if let Some(call) = self.range_call(body, func, args, span)? {
                             let target = target.ok_or_else(|| {
                                 self.error(span, "range iterator calls must return")
                             })?;
@@ -1305,6 +1360,13 @@ impl<'tcx> Lowerer<'tcx> {
                             let value = Expr::Call {
                                 function_id,
                                 arguments,
+                            };
+                            let value = if negated.is_some() {
+                                Expr::Not {
+                                    value: Box::new(value),
+                                }
+                            } else {
+                                value
                             };
                             let ty =
                                 self.ty(destination.ty(&body.local_decls, self.tcx).ty, span)?;

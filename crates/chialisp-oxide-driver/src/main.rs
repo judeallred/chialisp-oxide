@@ -169,7 +169,30 @@ impl Driver {
         Ok(())
     }
 
+    /// Lower one export. After a rejection, also list the other unsupported
+    /// library calls reachable from it, so an author can fix them together.
     fn extract_program<'tcx>(
+        &self,
+        tcx: TyCtxt<'tcx>,
+        id: DefId,
+        name: String,
+        environment: Environment,
+    ) -> Result<Program, String> {
+        self.extract_program_once(tcx, id, name, environment)
+            .map_err(|error| {
+                let others = lower::Lowerer::new(tcx).other_unsupported_calls(id, &error);
+                if others.is_empty() {
+                    return error;
+                }
+                format!(
+                    "{error}\n  = note: this puzzle also calls these functions, which cannot be \
+                     compiled either:\n      {}",
+                    others.join("\n      ")
+                )
+            })
+    }
+
+    fn extract_program_once<'tcx>(
         &self,
         tcx: TyCtxt<'tcx>,
         id: DefId,

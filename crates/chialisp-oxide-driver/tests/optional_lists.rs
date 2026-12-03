@@ -417,8 +417,10 @@ fn rejected_native_valid(fixture: &Fixture, source: &str, diagnostic: Option<&st
 fn optional_support_does_not_admit_generic_option_methods() {
     let fixture = Fixture::new();
     for source in [
-        "fn maybe(flag:bool,n:u8)->Option<u8>{if flag{Some(n)}else{None}}#[chialisp_oxide::puzzle]pub fn puzzle(flag:bool,n:u8)->bool{maybe(flag,n).is_some()}",
-        "fn maybe(flag:bool,n:u8)->Option<u8>{if flag{Some(n)}else{None}}#[chialisp_oxide::puzzle]pub fn puzzle(flag:bool,n:u8)->u8{maybe(flag,n).unwrap()}",
+        // `is_some`, `is_none`, `unwrap_or` and `unwrap` are admitted
+        // (tests/option_methods.rs); every other Option method is not.
+        "fn maybe(flag:bool,n:u8)->Option<u8>{if flag{Some(n)}else{None}}#[chialisp_oxide::puzzle]pub fn puzzle(flag:bool,n:u8)->Option<u8>{maybe(flag,n).or(Some(1))}",
+        "fn maybe(flag:bool,n:u8)->Option<u8>{if flag{Some(n)}else{None}}#[chialisp_oxide::puzzle]pub fn puzzle(flag:bool,n:u8)->Option<u8>{maybe(flag,n).xor(None)}",
     ] {
         rejected_native_valid(&fixture, source, Some("optional"));
     }
