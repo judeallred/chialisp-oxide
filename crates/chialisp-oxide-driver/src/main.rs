@@ -248,6 +248,24 @@ impl Driver {
                     .collect(),
             }
         };
+        // A fieldless enum arrives as an untrusted byte. Check that it names a
+        // variant before the body runs; the last parameter's guard is innermost
+        // so earlier parameters are checked first.
+        let mut lowered_body = lowered_body;
+        for (index, local) in body
+            .args_iter()
+            .enumerate()
+            .collect::<Vec<_>>()
+            .into_iter()
+            .rev()
+        {
+            if let Some(variants) =
+                lowerer.exported_enum_variants(body.local_decls[local].ty, body.span)?
+            {
+                lowered_body =
+                    lowerer.guard_exported_enum(index, variants, lowered_body, body.span);
+            }
+        }
         let program = Program {
             name,
             environment,

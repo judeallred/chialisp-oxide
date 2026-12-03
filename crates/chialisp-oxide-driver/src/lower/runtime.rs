@@ -21,12 +21,14 @@ use rustc_span::Span;
 use super::{BlockDepth, Lowerer, MAX_EXPRESSION_DEPTH, empty_atoms};
 
 const MAX_DISCOVERED_FUNCTIONS: usize = 256;
-const MAX_RUNTIME_FUNCTIONS: usize = 64;
+pub(super) const MAX_RUNTIME_FUNCTIONS: usize = 64;
 const MAX_RUNTIME_BINDINGS: usize = 2_048;
 
 struct Runtime<'a> {
     ids: &'a HashMap<DefId, usize>,
     next_local: Cell<usize>,
+    /// The loop header this function body starts at, if it is a loop function.
+    loop_entry: Option<BasicBlock>,
 }
 
 struct Binding {
@@ -208,6 +210,8 @@ impl<'tcx> Lowerer<'tcx> {
                             })?);
                             continue;
                         }
+                        let resolved = self.resolved_trait_callee(body, function_ty);
+                        let id = &resolved.unwrap_or(*id);
                         let name = self.tcx.def_path_str(*id);
                         if self.panic_function(*id) {
                             continue;
@@ -256,10 +260,11 @@ impl<'tcx> Lowerer<'tcx> {
                             );
                             continue;
                         }
-                        if generic_args
-                            .skip_binder()
-                            .iter()
-                            .any(|arg| arg.as_region().is_none())
+                        if resolved.is_none()
+                            && generic_args
+                                .skip_binder()
+                                .iter()
+                                .any(|arg| arg.as_region().is_none())
                         {
                             return Err(
                                 self.error(span, format!("generic call `{name}` is unsupported"))
@@ -389,6 +394,14 @@ impl<'tcx> Lowerer<'tcx> {
                 }
             }
         }
+        // A `while` or `loop` anywhere in the graph needs runtime functions.
+        let mut has_loop = false;
+        for definition in &functions {
+            has_loop |= !self
+                .loop_info(self.function_body(*definition)?)?
+                .headers
+                .is_empty();
+        }
         if removed == functions.len()
             && !has_native_hash
             && !has_pairs
@@ -397,6 +410,7 @@ impl<'tcx> Lowerer<'tcx> {
             && !has_named_struct
             && !has_array_bindings
             && !has_callable
+            && !has_loop
             && (!acyclic_fallback || functions.len() == 1)
         {
             return Ok(vec![]);
@@ -408,6 +422,11 @@ impl<'tcx> Lowerer<'tcx> {
             ));
         }
         let mut lowered = Vec::new();
+        {
+            let mut table = self.loop_table.borrow_mut();
+            *table = super::loops::LoopTable::default();
+            table.base = functions.len();
+        }
         if has_callable {
             self.callable_charge(self.tcx.def_span(entry), ids.len())?;
             self.callable_ids.replace(ids.clone());
@@ -422,6 +441,7 @@ impl<'tcx> Lowerer<'tcx> {
             let runtime = Runtime {
                 ids: &ids,
                 next_local: Cell::new(0),
+                loop_entry: None,
             };
             let patterns = self.empty_atom_patterns(body)?;
             let expression = self.runtime_block(
@@ -445,7 +465,43 @@ impl<'tcx> Lowerer<'tcx> {
                 body: expression,
             });
         }
+        self.lower_loop_functions(&ids, &mut lowered)?;
+        if lowered.len() > MAX_RUNTIME_FUNCTIONS {
+            return Err(self.error(
+                self.tcx.def_span(entry),
+                "runtime call graphs are limited to 64 functions",
+            ));
+        }
         Ok(lowered)
+    }
+
+    /// The body of the loop function for `header`: the rest of the enclosing
+    /// function from that block, with the live locals as parameters.
+    pub(super) fn loop_body(
+        &self,
+        body: &'tcx Body<'tcx>,
+        header: BasicBlock,
+        live: &[Local],
+        ids: &HashMap<DefId, usize>,
+    ) -> Result<Expr, String> {
+        let mut locals = super::Environment::new(body.local_decls.len());
+        for (index, local) in live.iter().enumerate() {
+            locals[local.index()] = Some(Expr::Arg { index });
+        }
+        let runtime = Runtime {
+            ids,
+            next_local: Cell::new(0),
+            loop_entry: Some(header),
+        };
+        let patterns = self.empty_atom_patterns(body)?;
+        self.runtime_block(
+            body,
+            header,
+            locals,
+            &mut vec![],
+            &runtime,
+            empty_atoms::State::new(&patterns),
+        )
     }
 
     fn runtime_signature(&self, body: &Body<'tcx>) -> Result<(Vec<Parameter>, Type), String> {
@@ -556,6 +612,13 @@ impl<'tcx> Lowerer<'tcx> {
         self.blocks.set(self.blocks.get() + 1);
         if self.blocks.get() > 10_000 {
             return Err(self.error(span, "MIR expansion exceeded 10,000 blocks"));
+        }
+        // Arriving at a loop header calls that loop's function with the live
+        // locals, except when this body is that function starting at it.
+        if self.loop_info(body)?.headers.contains(&block)
+            && !(runtime.loop_entry == Some(block) && path.is_empty())
+        {
+            return self.loop_call(body, block, &locals, span);
         }
         if path.contains(&block) {
             return Err(self.error(
@@ -683,7 +746,12 @@ impl<'tcx> Lowerer<'tcx> {
                     {
                         return Err(self.error(statement_span, "projected assignment is unsupported in runtime functions; construct and assign a complete tuple/newtype"));
                     }
-                    let ty = if matches!(rvalue, Rvalue::Discriminant(_)) {
+                    let ty = if matches!(rvalue, Rvalue::Discriminant(_))
+                        || (place.projection.is_empty()
+                            && self.enum_discriminant_local(
+                                body,
+                                &rustc_middle::mir::Operand::Copy(*place),
+                            )) {
                         Type::Int {
                             bits: 8,
                             signed: false,
@@ -728,8 +796,13 @@ impl<'tcx> Lowerer<'tcx> {
                 }
                 TerminatorKind::SwitchInt { discr, targets } => {
                     let value = self.operand(body, discr, &locals, span)?;
-                    let tree = self.boolean_discriminant(body, discr, &locals, span)?;
-                    let ty = if tree.is_some() {
+                    let variant = self.enum_discriminant_local(body, discr);
+                    let tree = if variant {
+                        None
+                    } else {
+                        self.boolean_discriminant(body, discr, &locals, span)?
+                    };
+                    let ty = if tree.is_some() || variant {
                         Type::Int {
                             bits: 8,
                             signed: false,
@@ -962,6 +1035,9 @@ impl<'tcx> Lowerer<'tcx> {
                         let ty::FnDef(id, _) = func.ty(&body.local_decls, self.tcx).kind() else {
                             return Err(self.error(span, "indirect function calls are unsupported"));
                         };
+                        let resolved =
+                            self.resolved_trait_callee(body, func.ty(&body.local_decls, self.tcx));
+                        let id = &resolved.unwrap_or(*id);
                         if self.panic_function(*id) {
                             Expr::Reject {
                                 message: self

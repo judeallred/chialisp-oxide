@@ -52,6 +52,15 @@ impl<'tcx> Lowerer<'tcx> {
         let Some((_, kind)) = member else {
             return Ok(None);
         };
+        // A concrete implementation written in this crate or the SDK, such as
+        // a derived `eq`, is an ordinary call of that function. Only core
+        // implementations on primitive operands are byte comparisons.
+        if self
+            .resolved_trait_callee(body, func.ty(&body.local_decls, self.tcx))
+            .is_some()
+        {
+            return Ok(None);
+        }
         let equality = matches!(kind, BinaryOp::Eq | BinaryOp::Ne);
         let (category, trait_name, trait_id) = if equality {
             (
