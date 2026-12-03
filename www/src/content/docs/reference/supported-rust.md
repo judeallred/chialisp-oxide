@@ -18,7 +18,7 @@ with advice on what to write instead.
 | An enum inside a tuple, struct or `Option` parameter | not yet | Give the enum its own parameter: only top-level enum parameters are range-checked. |
 | `Vec<T>`, `String`, `&str`, slices other than `&[u8]` | no | Fixed arrays, tuples and structs with named fields. |
 | A list of conditions whose length or kinds vary | limited | Return a tuple with one element per condition. An optional condition is only correct as the tail of a `Cons<First, Option<Last>>`. An `Option<Condition>` or an array of conditions *inside a tuple* compiles but is not enforced by consensus; the build, `run` and `spend` warn about it. |
-| `option.map(..)`, `.unwrap_or(..)`, `.is_some()`, `.expect(..)`, `?` | not yet | `match`, `if let`, `let ... else`, `matches!`. |
+| `option.map(..)`, `.expect(..)`, `.unwrap_or_else(..)`, `?` | not yet | `is_some`, `is_none`, `unwrap_or` and `unwrap` work. For the rest use `match`, `if let`, `let ... else`, `matches!`. |
 | `a.checked_add(b)`, `a.wrapping_add(b)`, `a.pow(n)`, `a.clamp(x, y)`, signed `saturating_*` | not yet | `a.min(b)`, `a.max(b)` and unsigned `saturating_sub`, `saturating_add` and `abs_diff` work. Plain `+ - * / %` already reject the spend on overflow; write other logic with `if`. |
 | `amount.to_be_bytes()`, `[x as u8, ..]` from runtime values | not yet | There is no integer-to-bytes conversion. If the bytes are hashed or signed, take them as a `[u8; N]` argument and decode the number from them with shifts. |
 | `array[i]` with a variable or constant `i`; `array[0] = x` | not yet | A literal position (`array[0]`), `let [a, b] = array;`, and building a new array. |
@@ -35,7 +35,8 @@ These work as in ordinary Rust:
   `#[repr(transparent)]` newtypes, and methods taking `self` or `&self`;
 - enums whose variants carry no data: as parameters, results, constants and locals, with
   `match`, `matches!` and derived `==`/`!=`;
-- `Option<T>` arguments and values with `match`/`if let`/`let ... else`;
+- `Option<T>` arguments and values with `match`/`if let`/`let ... else` and the
+  methods `is_some`, `is_none`, `unwrap_or` and `unwrap`;
 - `if`, `match` on integers and booleans, early `return`;
 - `while`, `loop` with `break` and `continue`, and `for i in start..end` over integers,
   including nested loops;

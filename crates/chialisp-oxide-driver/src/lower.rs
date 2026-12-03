@@ -29,6 +29,7 @@ mod integer_casts;
 mod integer_methods;
 mod loops;
 mod newtypes;
+mod option_methods;
 mod optional;
 mod owned;
 mod ranges;
