@@ -81,7 +81,8 @@ fn completes_rust_type_and_borrow_checking_before_output() {
 #[test]
 fn rejects_features_without_faithful_semantics_with_source_locations() {
     for (fixture, diagnostic) in [
-        // `while` compiles (tests/loops_supported.rs); other iterators do not.
+        // `while` and by-value array loops compile (tests/loops_supported.rs,
+        // tests/sequences.rs); a borrowed array iterator does not.
         ("iterator_loop.rs", "is unsupported"),
         // A shared `&u64` is its value (tests/shared_values.rs); `&mut` is not.
         ("mutable_references.rs", "unsupported Rust type"),

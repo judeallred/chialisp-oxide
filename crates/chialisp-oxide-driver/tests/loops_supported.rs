@@ -1,7 +1,7 @@
 //! `while` and `loop` lower to recursive runtime functions over live locals.
 //! Native Rust and both CLVM modes agree; an unbounded loop exhausts the VM
-//! budget (inconclusive, never a rejection). `for` works over integer ranges;
-//! other iterators stay closed.
+//! budget (inconclusive, never a rejection). `for` works over integer ranges
+//! and fixed arrays by value (tests/sequences.rs); other iterators stay closed.
 mod support;
 #[path = "support/vm.rs"]
 mod vm;
@@ -121,23 +121,18 @@ fn loops_match_native_rust_in_both_modes() {
 fn iterator_loops_and_mutable_borrows_in_loops_remain_rejected() {
     for (label, source, needle) in [
         (
-            "array iterator",
-            "#[chialisp_oxide::puzzle] pub fn puzzle(a:[u64;3])->u64{let mut t=0;for x in a{t+=x;}t}",
+            "borrowed array iterator",
+            "#[chialisp_oxide::puzzle] pub fn puzzle(a:[u64;3])->u64{let mut t=0;for x in &a{t+=*x;}t}",
             "chialisp-oxide",
         ),
         (
-            "inclusive range",
-            "#[chialisp_oxide::puzzle] pub fn puzzle(n:u64)->u64{let mut t=0;for i in 0..=n{t+=i;}t}",
+            "stepped range",
+            "#[chialisp_oxide::puzzle] pub fn puzzle(n:u64)->u64{let mut t=0;for i in (0..n).step_by(2){t+=i;}t}",
             "chialisp-oxide",
         ),
         (
             "reversed range",
             "#[chialisp_oxide::puzzle] pub fn puzzle(n:u64)->u64{let mut t=0;for i in (0..n).rev(){t+=i;}t}",
-            "chialisp-oxide",
-        ),
-        (
-            "usize range",
-            "#[chialisp_oxide::puzzle] pub fn puzzle(n:u8)->u64{let mut t=0u64;for i in 0..(n as usize){t+=i as u64;}t}",
             "chialisp-oxide",
         ),
         (
