@@ -3,7 +3,7 @@
   "protocol": "chialisp-oxide-p2dc-controls-quiet-window/v1",
   "status": "LAST_host_build_terminal_tools_quiet",
   "source_root": "/Users/judeallred/code/clispOx",
-  "package_root": "/Users/judeallred/code/clispOx/target/capture-diag-1/p2dc-package",
+  "package_root": "/Users/judeallred/code/clispOx/target/capture-array-loops-a01/p2dc-package",
   "compiler": "rustc 1.99.0-nightly (daf2e5e18 2026-07-13)\nbinary: rustc\ncommit-hash: daf2e5e18b3abc4311d9da3d96fd64138f43d508\ncommit-date: 2026-07-13\nhost: aarch64-apple-darwin\nrelease: 1.99.0-nightly\nLLVM version: 22.1.8\n",
   "toolchain": "nightly-2026-07-14",
   "source_window": {
@@ -1728,11 +1728,11 @@
       },
       {
         "path": "crates/chialisp-oxide-driver/src/help.rs",
-        "sha256": "6f3efd23d1347a622b3ae6d41ff8eb4a517630983a9695a200915ad71cf44260"
+        "sha256": "ec57ef09fdd8aedc31d0cc3c7cbba08aa5b08e176541c5a3ef751d4c623e65a7"
       },
       {
         "path": "crates/chialisp-oxide-driver/src/lower.rs",
-        "sha256": "c675450f017ad1bd88b0393a3c2954f7e10d9cca04896fa2bb1bc23b056064a5"
+        "sha256": "366e491f18c2a5662edf46b910a346af15669799c7ddded267fd3cbcad5abc7f"
       },
       {
         "path": "crates/chialisp-oxide-driver/src/lower/applying.rs",
@@ -1740,7 +1740,7 @@
       },
       {
         "path": "crates/chialisp-oxide-driver/src/lower/arrays.rs",
-        "sha256": "33c3311659983839346e721d4f9e114d53078004a4b17900b1f5a6d8cefa5f60"
+        "sha256": "d78b9b523c9a9f98e573ab28fb5b4800740333955a5546d1074fa7bca258f183"
       },
       {
         "path": "crates/chialisp-oxide-driver/src/lower/byte_comparison.rs",
@@ -1820,7 +1820,7 @@
       },
       {
         "path": "crates/chialisp-oxide-driver/src/lower/integer_casts.rs",
-        "sha256": "2f00bd2486db907c549482db7cfe1ac85d6115e245e55fe692109aca66d87c1c"
+        "sha256": "48f1c51e1ccfe019ea10aac8297861992e081a2f935e46b3e29e23d5738fc356"
       },
       {
         "path": "crates/chialisp-oxide-driver/src/lower/integer_methods.rs",
@@ -1848,11 +1848,11 @@
       },
       {
         "path": "crates/chialisp-oxide-driver/src/lower/ranges.rs",
-        "sha256": "408c58e61cbf4bbaf08bd82b3e1c45110ead519c8b758ac647c0d187db5ad47e"
+        "sha256": "6027e5b18d0aaf8de438959836790292a6b03c151328ea2d3c0b13fb72dee47a"
       },
       {
         "path": "crates/chialisp-oxide-driver/src/lower/runtime.rs",
-        "sha256": "5a24a44206e803392dbd9b722c03668275d4ae6d3e7733749102aa1f84914f32"
+        "sha256": "87830a2cde1efa104adc6effdeed99d765afc51fbb5f98092c8b2270f4360b1f"
       },
       {
         "path": "crates/chialisp-oxide-driver/src/lower/shift_guards.rs",
@@ -1880,7 +1880,7 @@
       },
       {
         "path": "crates/chialisp-oxide-driver/src/main.rs",
-        "sha256": "ab579663ba8e534ea4f213e779cd1ed63aa0519db80188a44ad2a89496e1841d"
+        "sha256": "69ddfb777487a37c343833a05d60f830d048f7fbec0ceea7338eefc07152578b"
       },
       {
         "path": "crates/chialisp-oxide-driver/src/source_receipt.rs",
@@ -1904,7 +1904,7 @@
       },
       {
         "path": "crates/chialisp-oxide-driver/tests/acyclic_fallback.rs",
-        "sha256": "32b26d56d78b1dff179d573a12ac38bef705a3ac956fce4537b080f0d41f192e"
+        "sha256": "9b907a1af5454a5d1fa9d03be450b169cef0278de2af33771d58c0c7075c83e4"
       },
       {
         "path": "crates/chialisp-oxide-driver/tests/aggregate_constants.rs",
@@ -1917,6 +1917,10 @@
       {
         "path": "crates/chialisp-oxide-driver/tests/applying/library.rs",
         "sha256": "b7fb28bc23953aba1fcd2f7149fec3134d6e27b9d633a2fae37e3471d897fe21"
+      },
+      {
+        "path": "crates/chialisp-oxide-driver/tests/array_indexing.rs",
+        "sha256": "009f570088811c2abb81639517e95ed2897e1748d93388dd30a74ed566098cbf"
       },
       {
         "path": "crates/chialisp-oxide-driver/tests/bitwise.rs",
@@ -1964,7 +1968,7 @@
       },
       {
         "path": "crates/chialisp-oxide-driver/tests/fixed_arrays.rs",
-        "sha256": "2dea622bd246c96f816f9fee8cb12856e6a7852a34e4aec9005de105f376545e"
+        "sha256": "efcaa714eb4f09019f1d1b2ed726eb7de881080d145413ecac99ee6931bde795"
       },
       {
         "path": "crates/chialisp-oxide-driver/tests/fixtures/acyclic-expansion/src/lib.rs",
@@ -1977,6 +1981,10 @@
       {
         "path": "crates/chialisp-oxide-driver/tests/fixtures/arithmetic.rs",
         "sha256": "6f547ba640029f42a5b1cf4e1bcfbe512118ae157d09b87c6c15762998020b15"
+      },
+      {
+        "path": "crates/chialisp-oxide-driver/tests/fixtures/array_indexing.rs",
+        "sha256": "d161fa7100078eaf91a20506428f4503a55f0751717cb483e2fbc76bed0869cd"
       },
       {
         "path": "crates/chialisp-oxide-driver/tests/fixtures/bitwise.rs",
@@ -2052,7 +2060,7 @@
       },
       {
         "path": "crates/chialisp-oxide-driver/tests/fixtures/iterator_loop.rs",
-        "sha256": "7ddb9aa70046e5992061f81369a4745fd05d897712966dcfb490579a298ced6d"
+        "sha256": "c7395e0e0cb933f259ce58b8846ed992f6c387aadb8ac6d8070e71b1715996de"
       },
       {
         "path": "crates/chialisp-oxide-driver/tests/fixtures/lazy_arithmetic.rs",
@@ -2179,6 +2187,10 @@
         "sha256": "e43cec8336777407da5c9d5e507ed6645bb34d7bf95f9bf9b0ee745e505cd792"
       },
       {
+        "path": "crates/chialisp-oxide-driver/tests/fixtures/sequences.rs",
+        "sha256": "462bfa11ba7fcdfb845d4c6a5ea9c672e74d182a1ae0d318c81b510c6f7efef6"
+      },
+      {
         "path": "crates/chialisp-oxide-driver/tests/fixtures/shared_values.rs",
         "sha256": "9bab022d52b0f7a5a5000a3a70a06b1aecf18fc7630d7de9edf484cd2aa42649"
       },
@@ -2232,7 +2244,7 @@
       },
       {
         "path": "crates/chialisp-oxide-driver/tests/frontend.rs",
-        "sha256": "c11430657d6daa86375af43682027a38e2791100334eea701ee52cca447d8975"
+        "sha256": "3578a5b4a0b1f9ff9dd13b3693deaf7307ee98b08cb30353e22503c8099c1039"
       },
       {
         "path": "crates/chialisp-oxide-driver/tests/hashing.rs",
@@ -2252,7 +2264,7 @@
       },
       {
         "path": "crates/chialisp-oxide-driver/tests/loops_supported.rs",
-        "sha256": "abf16f91624e8e360c77b768a6cb25281c837af94e491854e306e14c977b81d4"
+        "sha256": "9f67673f3d4cc80b4558fbde55cbacb15bdd3ca1e3bc9690cea3c11fe1e6019c"
       },
       {
         "path": "crates/chialisp-oxide-driver/tests/named_conditions.rs",
@@ -2340,11 +2352,15 @@
       },
       {
         "path": "crates/chialisp-oxide-driver/tests/runtime_calls.rs",
-        "sha256": "a7b163cf5f655e29ae59ce2dc35a840c84a891577a104385f18e980728c0dc45"
+        "sha256": "51041716709d711ec7ad00875cd3d1a52524b928f843d29089d62a01d52454d2"
+      },
+      {
+        "path": "crates/chialisp-oxide-driver/tests/sequences.rs",
+        "sha256": "85ffc502adb9be132e0b530761e471816b03a02f4507c86209b567aeb0ae3b60"
       },
       {
         "path": "crates/chialisp-oxide-driver/tests/shared_values.rs",
-        "sha256": "74fab0e0e1fd201d376a5ad68ee506fd7132c01daeabcc3f168eafaab7959a7e"
+        "sha256": "0045e7abb8a89fa8c683e798dbca9381377ca8d9abdbdbfb5fb377999f435f55"
       },
       {
         "path": "crates/chialisp-oxide-driver/tests/shifts.rs",
@@ -4195,21 +4211,21 @@
   "tools": {
     "cargo-chialisp-oxide": {
       "path": "/Users/judeallred/code/clispOx/target/debug/cargo-chialisp-oxide",
-      "sha256": "3d9789313b3a577367eb7e35fdf53040dddfcd787533110c924342563ee5506c"
+      "sha256": "5b0fc39cf3b383ec16d30eb6e11fe317ddaad0a88dc8068671c4faaf119757e2"
     },
     "chialisp-oxide-driver": {
       "path": "/Users/judeallred/code/clispOx/target/debug/chialisp-oxide-driver",
-      "sha256": "29cdf2afee8d3c20743b5cb497a46db93f58910331d070e43f95c13f133ec3f3"
+      "sha256": "3f38950e956580b8685ec9dd63429acf543483f2bfc7e61444e5f141804811f4"
     },
     "chialisp-oxide": {
       "path": "/Users/judeallred/code/clispOx/target/debug/chialisp-oxide",
-      "sha256": "1141d4f751cbbd6faafe8d51adf2b34282c24b9511cf597b4e19e2451283bf90"
+      "sha256": "b476cbc82a44cbfda5a870e4cc156db03bfce3870c2b4570bed4ee04f1948186"
     },
     "chialisp-oxide-verifier": {
       "path": "/Users/judeallred/code/clispOx/target/debug/chialisp-oxide-verifier",
-      "sha256": "116eda199c045a8248dbd01fb6353867bd5d48b7f01cf7a3292327a570082837"
+      "sha256": "6aa6eb692a2e1d1a6b23e87fcfe32bacc4926f52c8a173f07e86c20b7751749b"
     }
   },
-  "native_receipt_sha256": "c0f5cbf1416252738506f2e7494cc7b8a2ce6b1ac36b6286824f84568eae8b29",
+  "native_receipt_sha256": "1e29a5a8d604893b4fe1bc3a83e7cd2346836818b40ad6fd606ca3f31b1112c6",
   "scope": "Sequential coordinator record after its successful workspace --bins --examples host build and before fresh capture. The caller keeps builds serialized. This receipt does not authenticate execution or prove compiler preservation."
 }

@@ -134,8 +134,8 @@ fn mutable_references_and_formatted_messages_remain_rejected_with_advice() {
             "placeholders",
         ),
         (
-            "array iterator",
-            "#[chialisp_oxide::puzzle] pub fn puzzle(a:[u64;3])->u64{let mut t=0;for x in a{t+=x;}t}",
+            "borrowed array iterator",
+            "#[chialisp_oxide::puzzle] pub fn puzzle(a:[u64;3])->u64{let mut t=0;for x in &a{t+=*x;}t}",
             "integer ranges",
         ),
         (

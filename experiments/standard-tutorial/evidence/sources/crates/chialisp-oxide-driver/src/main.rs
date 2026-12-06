@@ -282,6 +282,7 @@ impl Driver {
             .into_iter()
             .rev()
         {
+            lowerer.refuse_exported_usize(body.local_decls[local].ty, body.span)?;
             if let Some(variants) =
                 lowerer.exported_enum_variants(body.local_decls[local].ty, body.span)?
             {
@@ -289,6 +290,7 @@ impl Driver {
                     lowerer.guard_exported_enum(index, variants, lowered_body, body.span);
             }
         }
+        lowerer.refuse_exported_usize(body.return_ty(), body.span)?;
         let program = Program {
             name,
             environment,

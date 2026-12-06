@@ -10,25 +10,27 @@
 const ADVICE: &[(&str, &str)] = &[
     (
         "IntoIterator::into_iter",
-        "`for` works over integer ranges (`for i in 0..n`). Other iterators are not supported \
-         yet: take an array apart with `let [a, b, c] = array;`, loop over positions with \
-         `while`, or write a recursive helper function.",
+        "`for` works over integer ranges (`for i in 0..n`, `for i in 0..=n`) and over a fixed \
+         array by value (`for x in array`). Other iterators are not supported yet: loop over \
+         positions (`for i in 0..3 { .. array[i] .. }`) or write a recursive helper function.",
     ),
     (
         "::iter::",
-        "only `for i in start..end` over fixed-width integers is supported. Inclusive ranges, \
-         `rev`, `step_by`, `map`, `sum` and other iterator methods are not; use `while` or an \
-         explicit loop body.",
+        "`for` works over `start..end`, `start..=end` and a fixed array by value. `rev`, \
+         `step_by`, `map`, `sum` and other iterator methods are not supported; use `while` or \
+         an explicit loop body.",
     ),
     (
         "<impl [T]>::",
-        "slice and array methods such as `.iter()` and `.len()` are not supported yet. Take a \
-         fixed array apart with `let [a, b, c] = array;` and handle each element.",
+        "slice and array methods such as `.iter()` and `.len()` are not supported yet. Write \
+         `for x in array` (by value, without `&` or `.iter()`), or take a fixed array apart \
+         with `let [a, b, c] = array;`.",
     ),
     (
         "loop state of type",
         "a variable that lives across loop iterations must have a supported type. `for` works \
-         over `start..end` integer ranges; for anything else use `while` with your own counter.",
+         over integer ranges and fixed arrays; for anything else use `while` with your own \
+         counter.",
     ),
     (
         "range iterator receiver",
@@ -81,8 +83,9 @@ const ADVICE: &[(&str, &str)] = &[
     ),
     (
         "usize is target-dependent",
-        "`usize` and `isize` are not supported. Use a fixed-width integer such as `u8` or \
-         `u64`; array positions must be literals such as `array[0]`.",
+        "`usize` works as a local (a loop counter, or `n as usize` to index an array) but not \
+         in a puzzle's parameters or result, and `isize` is not supported. Use a fixed-width \
+         integer such as `u8` or `u64` there.",
     ),
     (
         "do not yet support Option methods",
@@ -91,8 +94,9 @@ const ADVICE: &[(&str, &str)] = &[
     ),
     (
         "array indices are unsupported",
-        "arrays can only be read at a literal position such as `array[0]` (not a variable or a \
-         named constant). To visit every element, write `let [a, b, c] = array;`.",
+        "a literal array position must be inside the array. A position that is only known when \
+         the puzzle runs works through a `usize` local (`array[i]`, `array[n as usize]`). To \
+         visit every element, write `let [a, b, c] = array;` or loop with `for i in 0..N`.",
     ),
     (
         "indexing supports by-value reads only",

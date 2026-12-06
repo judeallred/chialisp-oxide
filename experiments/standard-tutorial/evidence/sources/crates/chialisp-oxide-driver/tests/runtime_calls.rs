@@ -251,7 +251,7 @@ fn recursive_functions_keep_unsupported_features_and_borrow_errors_fail_closed()
             "projected assignment",
         ),
         (
-            "#[chialisp_oxide::puzzle]pub fn invalid(v:u8)->u8{if v==0 {let mut n=0;for s in [1u8,1u8]{n+=s;}n}else{invalid(v-1)}}",
+            "#[chialisp_oxide::puzzle]pub fn invalid(v:u8)->u8{if v==0 {let mut n=0;for s in &[1u8,1u8]{n+=*s;}n}else{invalid(v-1)}}",
             "generic call",
         ),
         (
