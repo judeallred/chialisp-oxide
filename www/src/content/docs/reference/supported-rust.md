@@ -20,13 +20,13 @@ statements are still reported one at a time.
 | An enum inside a tuple, struct or `Option` parameter | not yet | Give the enum its own parameter: only top-level enum parameters are range-checked. |
 | `Vec<T>`, `String`, `&str`, slices other than `&[u8]` | no | Fixed arrays, tuples and structs with named fields. |
 | A list of conditions whose length or kinds vary | limited | Return a tuple with one element per condition. An optional condition is only correct as the tail of a `Cons<First, Option<Last>>`. An `Option<Condition>` or an array of conditions *inside a tuple* compiles but is not enforced by consensus; the build, `run` and `spend` warn about it. |
-| `option.map(..)`, `.expect(..)`, `.unwrap_or_else(..)`, `?` | not yet | `is_some`, `is_none`, `unwrap_or` and `unwrap` work. For the rest use `match`, `if let`, `let ... else`, `matches!`. |
+| `option.map(..)`, `.unwrap_or_else(..)`, `?` | not yet | `is_some`, `is_none`, `unwrap_or`, `unwrap` and `expect("message")` work. For the rest use `match`, `if let`, `let ... else`, `matches!`. |
 | `a.checked_add(b)`, `a.wrapping_add(b)`, `a.pow(n)`, `a.clamp(x, y)`, signed `saturating_*` | not yet | `a.min(b)`, `a.max(b)` and unsigned `saturating_sub`, `saturating_add` and `abs_diff` work. Plain `+ - * / %` already reject the spend on overflow; write other logic with `if`. |
 | `amount.to_be_bytes()`, `[x as u8, ..]` from runtime values | not yet | There is no integer-to-bytes conversion. If the bytes are hashed or signed, take them as a `[u8; N]` argument and decode the number from them with shifts. |
 | `array[0] = x`, `array.len()` | not yet | Reading `array[i]` works with a literal or a `usize` variable (`let mut i = 0; while i < 3 { .. array[i] .. }`, `for i in 0..3`, `array[n as usize]`). To change an element build a new array. |
 | Default trait methods; generic functions | not yet | A trait method works when implemented directly for a concrete type in your crate (including `==` and `!=` from `PartialEq`); otherwise write a concrete function. |
 | Closures passed to `Option::map`, `bool::then` and similar | not yet | `match` or `if`. |
-| `usize` in a puzzle's parameters or result; `isize`, `bool as u8`, `u128::from(x)`, `enum as u8` | no | `u8`–`u128`/`i8`–`i128` (`usize` is fine as a local, such as a loop counter or `n as usize`), `if flag { 1 } else { 0 }`, `x as u128`, `match`. |
+| `usize` in a puzzle's parameters or result; `isize`, `bool as u8`, `u8::try_from(x)`, `enum as u8` | no | `u8`–`u128`/`i8`–`i128` (`usize` is fine as a local, such as a loop counter or `n as usize`), `u8::from(flag)`, `u128::from(x)`, `x.into()`, `x as u8`, `match`. |
 | `&mut T`, `static` items, tuple structs with several fields | no | Values and reassignment of whole locals, `const` items, structs with named fields. |
 | `assert!(ok, "price is {price}")` | not yet | A literal message without placeholders (`assert!(ok, "price too low")`) or no message. |
 
@@ -38,7 +38,7 @@ These work as in ordinary Rust:
 - enums whose variants carry no data: as parameters, results, constants and locals, with
   `match`, `matches!` and derived `==`/`!=`;
 - `Option<T>` arguments and values with `match`/`if let`/`let ... else` and the
-  methods `is_some`, `is_none`, `unwrap_or` and `unwrap`;
+  methods `is_some`, `is_none`, `unwrap_or`, `unwrap` and `expect`;
 - `if`, `match` on integers and booleans, early `return`;
 - `while`, `loop` with `break` and `continue`, `for i in start..end` and
   `for i in start..=end` over integers, and `for x in array` over a fixed array,
@@ -648,7 +648,14 @@ Current proof models reject cast-capable programs, including cast nodes retained
 in discarded expressions or unused IR functions. The conversion examples and compiler regressions are
 finite execution evidence, not compiler-preservation proofs.
 
-This profile does not add Boolean/character/float/pointer casts, `isize`,
+`From::from` and `Into::into` are recognized through the actual core `From`
+and `Into` traits when both types are primitive: between two integers where
+every source value fits (`u64::from(byte)`, `let wide: i64 = small.into()`)
+they are the same conversion as the `as` cast, and from `bool`
+(`u8::from(flag)`) they give one or zero. A `From` implementation written for
+your own type is an ordinary call of its body.
+
+This profile does not add Boolean/character/float/pointer `as` casts, `isize`,
 `TryFrom`, wrapping methods, or general trait calls. The native
 valid [negative consumer](/chialisp-oxide/tutorials/typed-sdk/#observe-a-typed-api-failure)
 uses a Boolean-to-`u8` cast to demonstrate that ordinary Rust checking and the

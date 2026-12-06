@@ -89,8 +89,9 @@ const ADVICE: &[(&str, &str)] = &[
     ),
     (
         "do not yet support Option methods",
-        "only `is_some`, `is_none`, `unwrap_or` and `unwrap` are supported `Option` methods. \
-         For `map`, `expect`, `?` and the rest use `match`, `if let` or `let ... else`.",
+        "only `is_some`, `is_none`, `unwrap_or`, `unwrap` and `expect` with a literal message \
+         are supported `Option` methods. For `map`, `?` and the rest use `match`, `if let` or \
+         `let ... else`.",
     ),
     (
         "array indices are unsupported",
@@ -151,7 +152,7 @@ const ADVICE: &[(&str, &str)] = &[
     (
         "(IntToInt)",
         "only integer-to-integer `as` casts are supported. Convert a `bool` with \
-         `if flag { 1 } else { 0 }`.",
+         `u8::from(flag)` or `if flag { 1 } else { 0 }`.",
     ),
     (
         "unsupported Rust type `&",

@@ -270,6 +270,13 @@ impl<'tcx> Lowerer<'tcx> {
                             );
                             continue;
                         }
+                        if let Some(conversion) = self.integer_conversion(body, func, args) {
+                            has_integer_cast |= conversion.is_integer_cast();
+                            pending.push(target.ok_or_else(|| {
+                                self.error(span, "integer conversion must return")
+                            })?);
+                            continue;
+                        }
                         if self.integer_method(body, func, args, span)?.is_some() {
                             pending.push(
                                 target.ok_or_else(|| {
@@ -775,6 +782,10 @@ impl<'tcx> Lowerer<'tcx> {
                     }
                     // `&option` for `is_some`/`is_none` is resolved at the call.
                     if self.option_method_borrow(body, rvalue, statement_span)? {
+                        continue;
+                    }
+                    // The message of `Option::expect` is never evaluated.
+                    if self.expect_message(body, *place, rvalue, statement_span)? {
                         continue;
                     }
                     if !place.projection.is_empty()
@@ -1339,6 +1350,31 @@ impl<'tcx> Lowerer<'tcx> {
                             self.runtime_block(
                                 body,
                                 target.ok_or_else(|| self.error(span, "Box::new must return"))?,
+                                locals,
+                                path,
+                                runtime,
+                                patterns,
+                            )?
+                        } else if let Some(conversion) = self.integer_conversion(body, func, args) {
+                            let value = conversion.expression(self.operand(
+                                body,
+                                &args[0].node,
+                                &locals,
+                                args[0].span,
+                            )?);
+                            self.runtime_bind(
+                                body,
+                                (*destination, conversion.target.clone(), value),
+                                &mut locals,
+                                &mut bindings,
+                                runtime,
+                                span,
+                            )?;
+                            self.runtime_block(
+                                body,
+                                target.ok_or_else(|| {
+                                    self.error(span, "integer conversion must return")
+                                })?,
                                 locals,
                                 path,
                                 runtime,

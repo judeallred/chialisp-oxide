@@ -957,6 +957,25 @@ impl<'tcx> Lowerer<'tcx> {
                             stack,
                             patterns,
                         )?
+                    } else if let Some(conversion) = self.integer_conversion(body, func, args) {
+                        let value = conversion.expression(self.operand(
+                            body,
+                            &args[0].node,
+                            &locals,
+                            args[0].span,
+                        )?);
+                        self.check_expression(&value, span)?;
+                        self.assign(body, *destination, value, &mut locals, span)?;
+                        self.block(
+                            body,
+                            target.ok_or_else(|| {
+                                self.legacy_error(span, "integer conversion must return")
+                            })?,
+                            locals,
+                            path,
+                            stack,
+                            patterns,
+                        )?
                     } else if let Some(method) = self.integer_method(body, func, args, span)? {
                         let left = self.operand(body, &args[0].node, &locals, args[0].span)?;
                         let right = self.operand(body, &args[1].node, &locals, args[1].span)?;

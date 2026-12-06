@@ -1,10 +1,11 @@
 //! A closed set of `Option` methods on an already evaluated optional value.
 //!
-//! `is_some`, `is_none`, `unwrap_or` and `unwrap` are expressed with
+//! `is_some`, `is_none`, `unwrap_or`, `unwrap` and `expect` are expressed with
 //! the existing optional inspection nodes: presence, and the payload reached
-//! only on the branch where it exists. `unwrap` on `None` rejects the spend,
-//! as its panic does natively. `expect` stays rejected: its message is a
-//! string value, which has no supported representation.
+//! only on the branch where it exists. `unwrap` and `expect` on `None` reject
+//! the spend, as their panic does natively. The `expect` message is a
+//! diagnostic: its string constant is never given a value, so any other use of
+//! it still fails closed.
 //!
 //! The callee must be an inherent method of the actual core `Option` language
 //! item. `is_some`/`is_none` take `&self`; the borrow temporary is resolved to
@@ -80,6 +81,55 @@ impl<'tcx> Lowerer<'tcx> {
             .is_some())
     }
 
+    /// Whether this statement only moves an `Option::expect` message: a
+    /// string constant, or a copy or reborrow of another string local, placed
+    /// in a `&str` local of a body that calls `expect`. No such local is ever
+    /// given a value, so every use other than the unevaluated message
+    /// argument fails closed.
+    pub(super) fn expect_message(
+        &self,
+        body: &Body<'tcx>,
+        place: Place<'tcx>,
+        rvalue: &Rvalue<'tcx>,
+        span: Span,
+    ) -> Result<bool, String> {
+        let string = |local: rustc_middle::mir::Local| {
+            matches!(body.local_decls[local].ty.kind(),
+                ty::Ref(_, inner, ty::Mutability::Not) if inner.is_str())
+        };
+        if !place.projection.is_empty() || !string(place.local) {
+            return Ok(false);
+        }
+        let source = match rvalue {
+            Rvalue::Use(Operand::Constant(_), ..) => true,
+            Rvalue::Use(Operand::Copy(from) | Operand::Move(from), ..) => {
+                from.projection.is_empty() && string(from.local)
+            }
+            Rvalue::Ref(_, BorrowKind::Shared, from) => {
+                matches!(
+                    from.projection.as_slice(),
+                    [rustc_middle::mir::ProjectionElem::Deref]
+                ) && string(from.local)
+            }
+            _ => false,
+        };
+        if !source {
+            return Ok(false);
+        }
+        for block in body.basic_blocks.iter() {
+            if let rustc_middle::mir::TerminatorKind::Call { func, args, .. } =
+                &block.terminator().kind
+                && let ty::FnDef(id, _) = func.ty(&body.local_decls, self.tcx).kind()
+                && self.optional_method(*id)
+                && self.tcx.item_name(*id).as_str() == "expect"
+                && self.option_method(body, func, args, span)?.is_some()
+            {
+                return Ok(true);
+            }
+        }
+        Ok(false)
+    }
+
     pub(super) fn option_method(
         &self,
         body: &Body<'tcx>,
@@ -98,6 +148,8 @@ impl<'tcx> Lowerer<'tcx> {
             "is_none" => (OptionKind::IsNone, 1, true),
             "unwrap_or" => (OptionKind::UnwrapOr, 2, false),
             "unwrap" => (OptionKind::Unwrap, 1, false),
+            // The message is a diagnostic only and is never evaluated.
+            "expect" => (OptionKind::Unwrap, 2, false),
             _ => return Ok(None),
         };
         // `Option<T>`'s own methods have exactly the payload type argument.

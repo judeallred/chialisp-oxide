@@ -69,6 +69,7 @@ impl<'tcx> Lowerer<'tcx> {
                     || self.panic_message_literal(target)
                     || matches!(self.range_call(body, func, args, span), Ok(Some(_)))
                     || matches!(self.option_method(body, func, args, span), Ok(Some(_)))
+                    || self.integer_conversion(body, func, args).is_some()
                     || matches!(self.integer_method(body, func, args, span), Ok(Some(_)))
                     || matches!(
                         self.byte_comparison(body, func, args, *destination, span),
