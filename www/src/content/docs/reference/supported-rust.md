@@ -164,6 +164,8 @@ authenticate installed bytes. See
   The separate restricted tree route also lowers supported promoted shared
   constants from their real MIR; it does not grant general pointer constants.
 - Byte-array parameters and constant byte arrays, with a byte-string ABI.
+  A byte-string literal can be written where it is used, for example
+  `Message32(*b"...")` or `let tag = *b"cafe";`.
 - Ordinary `==` and `!=` on immutable `u8` slices and identical `[u8; N]`
   arrays through immutable references, within the existing 256-element limit.
   Actual primitive standard `PartialEq` implementations are resolved before

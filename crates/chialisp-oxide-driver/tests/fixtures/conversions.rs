@@ -1,5 +1,6 @@
 //! Lossless `From`/`Into` from `bool` and between primitive integers, and
-//! `Option::expect`, each compared with native Rust.
+//! `Option::expect`, and byte-string literals in a body, each compared with
+//! native Rust.
 
 #[chialisp_oxide::puzzle]
 pub fn flags(a: bool, b: bool) -> (u8, u64, i16, u64) {
@@ -31,6 +32,18 @@ pub fn expected(key: u8) -> u16 {
     lookup(key).expect("key is below three")
 }
 
+/// Byte-string literals written inside the function body.
+#[chialisp_oxide::puzzle]
+pub fn tagged(choice: u8) -> ([u8; 4], u8) {
+    let tag = *b"cafe";
+    let other = b"\x00\x01\xff\x80";
+    if choice == 0 {
+        (tag, tag[1])
+    } else {
+        (*other, other[3])
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -46,6 +59,8 @@ mod tests {
         );
         assert_eq!(weighted([1, 2, 200], 2), 60000);
         assert_eq!(expected(2), 102);
+        assert_eq!(tagged(0), (*b"cafe", b'a'));
+        assert_eq!(tagged(1), ([0, 1, 255, 128], 128));
     }
 
     #[test]

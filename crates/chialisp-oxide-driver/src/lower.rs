@@ -1109,6 +1109,9 @@ impl<'tcx> Lowerer<'tcx> {
                 if matches!(ty, Type::Optional { .. }) {
                     return self.optional_constant(constant.const_, span);
                 }
+                if let Some(bytes) = self.byte_string_literal(constant.const_, rust_ty, span)? {
+                    return Ok(bytes);
+                }
                 if matches!(ty, Type::Tree | Type::Atom) || matches!(rust_ty.kind(), ty::Ref(..)) {
                     return self.borrowed_constant(constant.const_, span);
                 }

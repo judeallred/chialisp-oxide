@@ -42,6 +42,55 @@ impl<'tcx> Lowerer<'tcx> {
         let ConstValue::Indirect { alloc_id, offset } = value else {
             return Err(self.error(span, "fixed-byte constant requires a by-value byte allocation; references and slices are unsupported"));
         };
+        self.allocation_bytes(alloc_id, offset, size, span)
+    }
+
+    /// A byte-string literal used in a function body: an evaluated
+    /// `&'static [u8; N]` constant whose pointer names initialized,
+    /// provenance-free bytes. Only the pointed-to array is read; the shared
+    /// reference lowers as that value like every other `&[u8; N]`.
+    pub(super) fn byte_string_literal(
+        &self,
+        constant: Const<'tcx>,
+        rust_ty: Ty<'tcx>,
+        span: Span,
+    ) -> Result<Option<Expr>, String> {
+        let ty::Ref(_, array, ty::Mutability::Not) = rust_ty.kind() else {
+            return Ok(None);
+        };
+        let ty::Array(element, length) = array.kind() else {
+            return Ok(None);
+        };
+        let Const::Val(
+            ConstValue::Scalar(rustc_middle::mir::interpret::Scalar::Ptr(pointer, _)),
+            _,
+        ) = constant
+        else {
+            return Ok(None);
+        };
+        let Some(length) = length.try_to_target_usize(self.tcx).filter(|n| *n <= 256) else {
+            return Ok(None);
+        };
+        if *element != self.tcx.types.u8 {
+            return Ok(None);
+        }
+        let (provenance, offset) = pointer.into_raw_parts();
+        self.allocation_bytes(
+            provenance.alloc_id(),
+            offset,
+            Size::from_bytes(length),
+            span,
+        )
+        .map(Some)
+    }
+
+    fn allocation_bytes(
+        &self,
+        alloc_id: rustc_middle::mir::interpret::AllocId,
+        offset: Size,
+        size: Size,
+        span: Span,
+    ) -> Result<Expr, String> {
         let Some(GlobalAlloc::Memory(allocation)) = self.tcx.try_get_global_alloc(alloc_id) else {
             return Err(self.error(span, "fixed-byte constant requires initialized memory"));
         };

@@ -43,7 +43,7 @@ fn conversions_match_native_rust() {
         String::from_utf8_lossy(&output.stderr)
     );
     let programs = fixture.exports();
-    assert_eq!(programs.len(), 4);
+    assert_eq!(programs.len(), 5);
     let top = format!("(255 -128 {})", u32::MAX);
     let cases: Vec<(&str, &str, Option<&str>)> = vec![
         ("flags", "(1 1)", Some("(2 1 1 10)")),
@@ -64,6 +64,8 @@ fn conversions_match_native_rust() {
         // 255 * 300 overflows u16.
         ("weighted", "(0x0102ff 2)", None),
         ("weighted", "(0x0102c8 3)", None),
+        ("tagged", "(0)", Some("(0x63616665 97)")),
+        ("tagged", "(1)", Some("(0x0001ff80 128)")),
         ("expected", "(2)", Some("102")),
         ("expected", "(0)", Some("100")),
         ("expected", "(3)", None),
@@ -120,6 +122,14 @@ fn other_conversions_stay_rejected_and_user_impls_keep_their_bodies() {
         (
             "integer to bytes",
             "#[chialisp_oxide::puzzle] pub fn puzzle(a:u32)->[u8;4]{a.to_be_bytes()}",
+        ),
+        (
+            "string literal as a value",
+            "#[chialisp_oxide::puzzle] pub fn puzzle(a:u8)->u8{let s=\"text\"; if s.len()==4 {a} else {0}}",
+        ),
+        (
+            "byte-string slice",
+            "#[chialisp_oxide::puzzle] pub fn puzzle(a:u8)->u8{let s:&[u8]=b\"text\"; if s.len()==4 {a} else {0}}",
         ),
         (
             "formatted expect message",
