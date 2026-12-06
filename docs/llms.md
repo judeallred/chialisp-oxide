@@ -120,6 +120,9 @@ pub fn puzzle(message: Message32) -> SignedConditions {
 ```
 
 `Amount::from_mojos` and `Timestamp::from_unix_seconds` make units explicit.
+Compare them directly (`amount <= CAP`, `now >= OPENS`) and add or subtract
+amounts with `+` and `-` (checked: overflow or a negative result rejects)
+instead of unwrapping to `u64`.
 Use `create_coin`, `assert_my_amount`, `agg_sig_me` and nominal types such as
 `PuzzleHash`, `PublicKey` and `Message32` instead of magic opcode tuples.
 This example fixes the recipient and amount in code; an attacker can select

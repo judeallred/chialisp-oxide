@@ -185,6 +185,9 @@ authenticate installed bytes. See
   record-root field updates retain strict snapshots. See [named value records](#named-value-records).
 - Vetted by-value SDK methods such as `Amount::from_mojos`, `.mojos()`,
   `.is_at_most()`, `Timestamp::from_unix_seconds`, and `.unix_seconds()`.
+  `Amount` and `Timestamp` compare with `<`, `<=`, `>`, `>=`, `==` and `!=`,
+  and `Amount` adds and subtracts with `+` and `-`; overflow or a negative
+  result rejects the spend.
   The SDK's small transparent values support implicit `Copy` reuse. Explicit
   `.clone()` calls remain unsupported because their borrowed receiver and trait
   dispatch are outside the accepted subset.

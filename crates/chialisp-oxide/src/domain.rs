@@ -49,6 +49,62 @@ impl Timestamp {
     }
 }
 
+/// `a + b` in mojos. Overflow panics natively and rejects the spend.
+impl core::ops::Add for Amount {
+    type Output = Self;
+
+    fn add(self, other: Self) -> Self {
+        Self(self.0 + other.0)
+    }
+}
+
+/// `a - b` in mojos. A negative result panics natively and rejects the spend.
+impl core::ops::Sub for Amount {
+    type Output = Self;
+
+    fn sub(self, other: Self) -> Self {
+        Self(self.0 - other.0)
+    }
+}
+
+// Ordering is written out method by method: each comparison operator then
+// resolves to a concrete implementation that the CLVM subset can compile,
+// where a derived implementation would go through generic default methods.
+macro_rules! ordered_by_value {
+    ($name:ident) => {
+        impl PartialOrd for $name {
+            fn partial_cmp(&self, other: &Self) -> Option<core::cmp::Ordering> {
+                Some(self.cmp(other))
+            }
+
+            fn lt(&self, other: &Self) -> bool {
+                self.0 < other.0
+            }
+
+            fn le(&self, other: &Self) -> bool {
+                self.0 <= other.0
+            }
+
+            fn gt(&self, other: &Self) -> bool {
+                self.0 > other.0
+            }
+
+            fn ge(&self, other: &Self) -> bool {
+                self.0 >= other.0
+            }
+        }
+
+        impl Ord for $name {
+            fn cmp(&self, other: &Self) -> core::cmp::Ordering {
+                self.0.cmp(&other.0)
+            }
+        }
+    };
+}
+
+ordered_by_value!(Amount);
+ordered_by_value!(Timestamp);
+
 /// Wire discriminants; author puzzles with the named condition constructors.
 pub mod opcode {
     pub const AGG_SIG_ME: u64 = 50;
