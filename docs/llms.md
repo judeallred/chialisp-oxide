@@ -153,7 +153,8 @@ instead of inferring support from a successful `cargo check`.
 - `assert!`, `assert_eq!`, `assert_ne!` and `panic!` work with a literal
   message or none. Messages with placeholders bring unsupported formatting
   calls into the reachable graph.
-- `while`, `loop` and `for i in start..end` over integers work; other iterators,
+- `while`, `loop`, `for i in start..end`, `for i in start..=end` and
+  `for x in array` (a fixed array by value) work; other iterators,
   enums that carry data, `Vec` and generic functions do not. Enums without data
   work as parameters, values and `match` targets. A trait method works when it
   is implemented directly for a concrete local type (including derived `==`).

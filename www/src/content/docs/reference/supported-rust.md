@@ -15,7 +15,7 @@ statements are still reported one at a time.
 
 | You would naturally write | Status | Write this instead |
 | --- | --- | --- |
-| `for x in array`, `.iter()`, `.map()`, `.sum()`, `0..=n`, `.rev()` | not yet | `for i in start..end` over integers and `while`/`loop` work. Take an array apart with `let [a, b, c] = array;`, or loop over positions with `while`. |
+| `for x in &array`, `.iter()`, `.map()`, `.sum()`, `.rev()`, `.step_by(n)` | not yet | `for i in start..end`, `for i in start..=end`, `for x in array` (by value) and `while`/`loop` work. Write the adapter's logic in the loop body. |
 | `enum Action { Pay(u64), Stop }`, `Result<T, E>` | not yet | Enums whose variants carry no data work. For a choice that carries data use separate values, a `bool` or `Option<T>`. |
 | An enum inside a tuple, struct or `Option` parameter | not yet | Give the enum its own parameter: only top-level enum parameters are range-checked. |
 | `Vec<T>`, `String`, `&str`, slices other than `&[u8]` | no | Fixed arrays, tuples and structs with named fields. |
@@ -23,7 +23,7 @@ statements are still reported one at a time.
 | `option.map(..)`, `.expect(..)`, `.unwrap_or_else(..)`, `?` | not yet | `is_some`, `is_none`, `unwrap_or` and `unwrap` work. For the rest use `match`, `if let`, `let ... else`, `matches!`. |
 | `a.checked_add(b)`, `a.wrapping_add(b)`, `a.pow(n)`, `a.clamp(x, y)`, signed `saturating_*` | not yet | `a.min(b)`, `a.max(b)` and unsigned `saturating_sub`, `saturating_add` and `abs_diff` work. Plain `+ - * / %` already reject the spend on overflow; write other logic with `if`. |
 | `amount.to_be_bytes()`, `[x as u8, ..]` from runtime values | not yet | There is no integer-to-bytes conversion. If the bytes are hashed or signed, take them as a `[u8; N]` argument and decode the number from them with shifts. |
-| `array[0] = x`, `for x in array`, `array.len()`, `array.iter()` | not yet | Reading `array[i]` works with a literal or a `usize` variable (`let mut i = 0; while i < 3 { .. array[i] .. }`, `for i in 0..3`, `array[n as usize]`). To change an element build a new array. |
+| `array[0] = x`, `array.len()` | not yet | Reading `array[i]` works with a literal or a `usize` variable (`let mut i = 0; while i < 3 { .. array[i] .. }`, `for i in 0..3`, `array[n as usize]`). To change an element build a new array. |
 | Default trait methods; generic functions | not yet | A trait method works when implemented directly for a concrete type in your crate (including `==` and `!=` from `PartialEq`); otherwise write a concrete function. |
 | Closures passed to `Option::map`, `bool::then` and similar | not yet | `match` or `if`. |
 | `usize` in a puzzle's parameters or result; `isize`, `bool as u8`, `u128::from(x)`, `enum as u8` | no | `u8`–`u128`/`i8`–`i128` (`usize` is fine as a local, such as a loop counter or `n as usize`), `if flag { 1 } else { 0 }`, `x as u128`, `match`. |
@@ -40,7 +40,8 @@ These work as in ordinary Rust:
 - `Option<T>` arguments and values with `match`/`if let`/`let ... else` and the
   methods `is_some`, `is_none`, `unwrap_or` and `unwrap`;
 - `if`, `match` on integers and booleans, early `return`;
-- `while`, `loop` with `break` and `continue`, and `for i in start..end` over integers,
+- `while`, `loop` with `break` and `continue`, `for i in start..end` and
+  `for i in start..=end` over integers, and `for x in array` over a fixed array,
   including nested loops;
 - helper functions, recursion, and shared references to these values (`&T` parameters);
 - trait methods and operators (`impl Mul for MyType`, derived `PartialEq`) implemented
@@ -119,8 +120,12 @@ authenticate installed bytes. See
   iteration; arithmetic, assertions and calls in the body keep their strict
   rules. `for i in start..end` over fixed-width integers is recognized through
   the actual core `Range`, `IntoIterator::into_iter` and `Iterator::next`
-  language items. Inclusive ranges, `rev`, `step_by`, array and slice iterators
-  and iterator adapters remain rejected. A loop that never ends exhausts the VM
+  language items. `for i in start..=end` uses the `RangeInclusive` struct
+  and its `new` language item, and `for x in array` uses the iterator type
+  that core's `IntoIterator for [T; N]` returns, for arrays of at most 256
+  drop-free elements; the array is taken by value, which copies it. `rev`,
+  `step_by`, borrowed arrays (`&array`, `.iter()`), slice iterators and
+  iterator adapters remain rejected. A loop that never ends exhausts the VM
   cost budget; that is a resource failure, not a policy rejection.
 - `min` and `max` on fixed-width integers (methods and `core::cmp::min/max`),
   and on unsigned integers `saturating_sub`, `saturating_add` and `abs_diff`.
@@ -351,8 +356,9 @@ arithmetic as `u64`. It may not appear in an exported parameter or result, so
 its width never becomes part of a puzzle's ABI. Rust's own bounds check is
 compiled: a position past the end rejects the spend, as native Rust panics. The
 selection compares the position with each element's index in turn, so its cost
-grows with the array length. Indexed assignment, dynamic slices, element
-references, `len()` and iterating an array directly remain unsupported. The
+grows with the array length. `for x in array` visits the elements the same
+way. Indexed assignment, dynamic slices, element references, `len()` and
+iterating a borrowed array remain unsupported. The
 indexing profile excludes `Option`, `Cons`, trees, drop
 values and arbitrary containers; their existing construction capabilities are
 separate. Fixed scalars, unit, tuples, nested arrays, supported transparent
@@ -531,7 +537,7 @@ real helper/constant MIR; a familiar name does not grant intrinsic semantics.
 It does not admit arbitrary enums, mutable references, or allocation. Recursive
 functions can traverse these borrowed values without changing Rust ownership. See the [raw environment ABI](/chialisp-oxide/reference/abi/#explicit-raw-tree-environments).
 
-Mutable references, references to types with interior mutability, type/const generic functions, arbitrary external function calls, iterators other than integer ranges,
+Mutable references, references to types with interior mutability, type/const generic functions, arbitrary external function calls, iterators other than integer ranges and fixed arrays by value,
 allocation beyond the restricted owned-tree Box route, structs outside the
 closed local-record/transparent-wrapper profiles and enums that carry data,
 floating point, and casts outside the fixed-width integer profile are not

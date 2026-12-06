@@ -107,8 +107,8 @@ on chain, so this gap matters and is the main compiler work ahead.
 
 - Only a subset of Rust compiles to CLVM: fixed-width integers, `bool`, byte
   arrays, tuples, simple structs, data-free enums, `Option`, `if`/`match`,
-  `while`/`loop`/`for` over integer ranges, helper functions, recursion and
-  trait methods on your own concrete types. Enums that carry data, iterators,
+  `while`/`loop`/`for` over integer ranges and fixed arrays, helper functions, recursion and
+  trait methods on your own concrete types. Enums that carry data, iterator adapters,
   generics, `Vec` and other crates' code are rejected inside a puzzle. Code
   outside your annotated functions can use all of Rust. See
   [supported Rust](https://judeallred.github.io/chialisp-oxide/reference/supported-rust/).
