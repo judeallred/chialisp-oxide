@@ -27,7 +27,7 @@ statements are still reported one at a time.
 | Default trait methods; generic functions | not yet | A trait method works when implemented directly for a concrete type in your crate (including `==` and `!=` from `PartialEq`); otherwise write a concrete function. |
 | Closures passed to `Option::map`, `bool::then` and similar | not yet | `match` or `if`. |
 | `usize` in a puzzle's parameters or result; `isize`, `bool as u8`, `u8::try_from(x)`, `enum as u8` | no | `u8`–`u128`/`i8`–`i128` (`usize` is fine as a local, such as a loop counter or `n as usize`), `u8::from(flag)`, `u128::from(x)`, `x.into()`, `x as u8`, `match`. |
-| `&mut T`, `static` items, tuple structs with several fields | no | Values and reassignment of whole locals, `const` items, structs with named fields. |
+| `&mut T`, `static` items, generic structs | no | Values and reassignment of whole locals, `const` items, structs with named fields or tuple structs such as `struct Point(u8, u64);`. |
 | `assert!(ok, "price is {price}")` | not yet | A literal message without placeholders (`assert!(ok, "price too low")`) or no message. |
 
 These work as in ordinary Rust:
@@ -182,7 +182,8 @@ authenticate installed bytes. See
   locally or in the vetted SDK, over supported nonzero-size values.
   Rust checks their identity; lowering erases
   them to the inner ABI type. See [typed puzzle helpers](/chialisp-oxide/tutorials/typed-sdk/).
-- Local nongeneric named structs with bounded supported value fields, using
+- Local nongeneric structs with named fields, or tuple structs with two or
+  more fields, over bounded supported value fields, using
   declaration-order tuple ABI. Construction, by-value passing, moves and bounded
   record-root field updates retain strict snapshots. See [named value records](#named-value-records).
 - Vetted by-value SDK methods such as `Amount::from_mojos`, `.mojos()`,
