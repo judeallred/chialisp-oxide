@@ -169,6 +169,11 @@ impl<'tcx> Lowerer<'tcx> {
                         pending.push(targets.otherwise());
                         pending.extend(targets.iter().map(|(_, block)| block));
                     }
+                    TerminatorKind::Drop { place, target, .. }
+                        if self.array_iterator_drop(body, place) =>
+                    {
+                        pending.push(*target)
+                    }
                     TerminatorKind::Call {
                         func,
                         args,
@@ -827,6 +832,12 @@ impl<'tcx> Lowerer<'tcx> {
                 TerminatorKind::Goto { target } => {
                     self.runtime_block(body, *target, locals, path, runtime, patterns)?
                 }
+                // An array iterator over drop-free elements releases nothing.
+                TerminatorKind::Drop { place, target, .. }
+                    if self.array_iterator_drop(body, place) =>
+                {
+                    self.runtime_block(body, *target, locals, path, runtime, patterns)?
+                }
                 TerminatorKind::SwitchInt { discr, targets } => {
                     let value = self.operand(body, discr, &locals, span)?;
                     let variant = self.enum_discriminant_local(body, discr);
@@ -1131,31 +1142,80 @@ impl<'tcx> Lowerer<'tcx> {
                                         span,
                                     )?;
                                 }
-                                super::ranges::RangeCall::Next { range, item } => {
+                                super::ranges::RangeCall::Inclusive => {
+                                    let start =
+                                        self.operand(body, &args[0].node, &locals, args[0].span)?;
+                                    let end =
+                                        self.operand(body, &args[1].node, &locals, args[1].span)?;
+                                    let ty = self
+                                        .ty(destination.ty(&body.local_decls, self.tcx).ty, span)?;
+                                    self.runtime_bind(
+                                        body,
+                                        (
+                                            *destination,
+                                            ty,
+                                            Expr::Tuple {
+                                                items: vec![
+                                                    start,
+                                                    end,
+                                                    Expr::Bool { value: false },
+                                                ],
+                                            },
+                                        ),
+                                        &mut locals,
+                                        &mut bindings,
+                                        runtime,
+                                        span,
+                                    )?;
+                                }
+                                super::ranges::RangeCall::ArrayIntoIter => {
+                                    let array =
+                                        self.operand(body, &args[0].node, &locals, args[0].span)?;
+                                    let ty = self
+                                        .ty(destination.ty(&body.local_decls, self.tcx).ty, span)?;
+                                    self.runtime_bind(
+                                        body,
+                                        (
+                                            *destination,
+                                            ty,
+                                            Expr::Tuple {
+                                                items: vec![
+                                                    array,
+                                                    Expr::Int {
+                                                        value: "0".into(),
+                                                        ty: Type::Int {
+                                                            bits: 64,
+                                                            signed: false,
+                                                        },
+                                                    },
+                                                ],
+                                            },
+                                        ),
+                                        &mut locals,
+                                        &mut bindings,
+                                        runtime,
+                                        span,
+                                    )?;
+                                }
+                                super::ranges::RangeCall::Next { range, sequence } => {
                                     let current =
                                         locals[range.index()].clone().ok_or_else(|| {
                                             self.error(span, "range iterator is uninitialized")
                                         })?;
-                                    let field = |index| Expr::Field {
-                                        value: Box::new(current.clone()),
-                                        index,
-                                    };
+                                    let item = self.sequence_item(sequence, span)?;
                                     let has_next = self.runtime_value(
-                                        Expr::Binary {
-                                            kind: BinaryOp::Lt,
-                                            left: Box::new(field(0)),
-                                            right: Box::new(field(1)),
-                                            ty: item.clone(),
-                                        },
+                                        self.sequence_has_next(sequence, &current, span)?,
                                         Type::Bool,
                                         &mut bindings,
                                         runtime,
                                         span,
                                     )?;
+                                    let (value, following) =
+                                        self.sequence_step(sequence, &current, span)?;
                                     let yielded = Expr::If {
                                         condition: Box::new(has_next.clone()),
                                         then_value: Box::new(Expr::OptionalSome {
-                                            value: Box::new(field(0)),
+                                            value: Box::new(value),
                                         }),
                                         else_value: Box::new(Expr::OptionalNone {
                                             item: item.clone(),
@@ -1163,20 +1223,7 @@ impl<'tcx> Lowerer<'tcx> {
                                     };
                                     let advanced = Expr::If {
                                         condition: Box::new(has_next),
-                                        then_value: Box::new(Expr::Tuple {
-                                            items: vec![
-                                                Expr::Binary {
-                                                    kind: BinaryOp::Add,
-                                                    left: Box::new(field(0)),
-                                                    right: Box::new(Expr::Int {
-                                                        value: "1".into(),
-                                                        ty: item.clone(),
-                                                    }),
-                                                    ty: item.clone(),
-                                                },
-                                                field(1),
-                                            ],
-                                        }),
+                                        then_value: Box::new(following),
                                         else_value: Box::new(current.clone()),
                                     };
                                     self.runtime_bind(
@@ -1184,7 +1231,7 @@ impl<'tcx> Lowerer<'tcx> {
                                         (
                                             *destination,
                                             Type::Optional {
-                                                item: Box::new(item.clone()),
+                                                item: Box::new(item),
                                             },
                                             yielded,
                                         ),
@@ -1197,9 +1244,7 @@ impl<'tcx> Lowerer<'tcx> {
                                         body,
                                         (
                                             self.range_place(range),
-                                            Type::Tuple {
-                                                items: vec![item.clone(), item],
-                                            },
+                                            self.sequence_type(sequence, span)?,
                                             advanced,
                                         ),
                                         &mut locals,

@@ -547,6 +547,35 @@ impl<'tcx> Lowerer<'tcx> {
                         nodes * 2 + 1,
                     ));
                 }
+                match self.sequence(ty) {
+                    Some(ranges::Sequence::Inclusive(item)) => {
+                        // (start, end, exhausted).
+                        let (item, nodes) = self.lower_type(item, span, depth + 1)?;
+                        return Ok((
+                            Type::Tuple {
+                                items: vec![item.clone(), item, Type::Bool],
+                            },
+                            nodes * 2 + 2,
+                        ));
+                    }
+                    Some(ranges::Sequence::Array { array, .. }) => {
+                        // (array, position).
+                        let (array, nodes) = self.lower_type(array, span, depth + 1)?;
+                        return Ok((
+                            Type::Tuple {
+                                items: vec![
+                                    array,
+                                    Type::Int {
+                                        bits: 64,
+                                        signed: false,
+                                    },
+                                ],
+                            },
+                            nodes + 2,
+                        ));
+                    }
+                    _ => {}
+                }
                 if let Some(shape) = self.optional_shape(ty, span)? {
                     let (item, nodes) = self.lower_type(shape.item, span, depth + 1)?;
                     if matches!(item, Type::Callable { .. }) { return Err(self.error(span, "callable values cannot be stored in Option")); }
