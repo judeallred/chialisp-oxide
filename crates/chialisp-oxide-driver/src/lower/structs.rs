@@ -1,4 +1,5 @@
-//! Local named value records use declaration-order proper-list fields.
+//! Local value records (named fields, or a tuple struct with at least two
+//! fields) use declaration-order proper-list fields.
 //!
 //! This is source admission, not a native-layout decoder or a new nominal wire
 //! format. Rustc retains the nominal types until each checked MIR operation.
@@ -24,7 +25,11 @@ impl<'tcx> Lowerer<'tcx> {
         if !definition.did().is_local()
             || !definition.is_struct()
             || definition.repr().transparent()
-            || definition.non_enum_variant().ctor_kind().is_some()
+            // A tuple struct with two or more fields is the same record with
+            // positional names; unit structs and one-field tuple structs keep
+            // their own routes.
+            || (definition.non_enum_variant().ctor_kind().is_some()
+                && definition.non_enum_variant().fields.len() < 2)
         {
             return Ok(None);
         }

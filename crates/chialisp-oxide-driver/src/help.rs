@@ -66,9 +66,9 @@ const ADVICE: &[(&str, &str)] = &[
     ),
     (
         "#[repr(transparent)] structs with exactly one field",
-        "this type cannot cross into CLVM. `Vec`, `String`, other library types and tuple \
-         structs with several fields are not supported; use fixed arrays, tuples, or a struct \
-         with named fields.",
+        "this type cannot cross into CLVM. `Vec`, `String`, other library types, generic \
+         structs and one-field tuple structs without `#[repr(transparent)]` are not supported; \
+         use fixed arrays, tuples, or your own nongeneric struct.",
     ),
     (
         "pass the enum as its own parameter",
