@@ -93,8 +93,9 @@ fn other_option_methods_and_option_references_remain_rejected() {
             "#[chialisp_oxide::puzzle] pub fn puzzle(v:Option<u8>)->Option<u8>{v.map(|x|x+1)}",
         ),
         (
-            "expect",
-            "#[chialisp_oxide::puzzle] pub fn puzzle(v:Option<u8>)->u8{v.expect(\"needed\")}",
+            // A literal message works (tests/conversions.rs); a computed one does not.
+            "expect with a computed message",
+            "fn m()->&'static str{\"needed\"} #[chialisp_oxide::puzzle] pub fn puzzle(v:Option<u8>)->u8{v.expect(m())}",
         ),
         (
             "unwrap_or_else",
