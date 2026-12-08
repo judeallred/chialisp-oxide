@@ -158,7 +158,7 @@ fn aggregate_constants_do_not_erase_nested_unsupported_types() {
         ),
         (
             "same-name",
-            "struct Cons(u8,u8); const DATA:(Cons,u8)=(Cons(1,2),3); #[chialisp_oxide::puzzle] pub fn p()->(Cons,u8){DATA}",
+            "struct Cons<A,B>(A,B); const DATA:(Cons<u8,u8>,u8)=(Cons(1,2),3); #[chialisp_oxide::puzzle] pub fn p()->(Cons<u8,u8>,u8){DATA}",
         ),
         (
             "zero-ref",
@@ -183,6 +183,33 @@ fn aggregate_constants_do_not_erase_nested_unsupported_types() {
         assert!(
             !errors.contains("internal compiler error"),
             "{name}: {errors}"
+        );
+    }
+    // A local nongeneric tuple struct that merely shares the SDK pair's name
+    // is an ordinary record: a proper list of its fields, never a pair.
+    let f = Fixture::with_sdk_alias("chialisp_oxide");
+    f.source(
+        "struct Cons(u8,u8); const DATA:(Cons,u8)=(Cons(1,2),3); #[chialisp_oxide::puzzle] pub fn p()->(Cons,u8){DATA}",
+    );
+    let out = f.cargo(true);
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let programs = f.exports();
+    let list = chialisp_oxide_reference::compile("(mod () (q . ((1 2) 3)))").unwrap();
+    let pair = chialisp_oxide_reference::compile("(mod () (q . ((1 . 2) 3)))").unwrap();
+    for optimize in [false, true] {
+        let bytes = chialisp_oxide_ir::compile(&programs[0], optimize).unwrap();
+        let outcome = vm::execute(&bytes, "()", 20_000_000).unwrap().outcome;
+        assert_eq!(
+            outcome,
+            vm::execute(&list, "()", 20_000_000).unwrap().outcome
+        );
+        assert_ne!(
+            outcome,
+            vm::execute(&pair, "()", 20_000_000).unwrap().outcome
         );
     }
 }
