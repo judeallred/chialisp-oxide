@@ -20,14 +20,14 @@ statements are still reported one at a time.
 | An enum inside a tuple, struct or `Option` parameter | not yet | Give the enum its own parameter: only top-level enum parameters are range-checked. |
 | `Vec<T>`, `String`, `&str`, slices other than `&[u8]` | no | Fixed arrays, tuples and structs with named fields. |
 | A list of conditions whose length or kinds vary | limited | Return a tuple with one element per condition. An optional condition is only correct as the tail of a `Cons<First, Option<Last>>`. An `Option<Condition>` or an array of conditions *inside a tuple* compiles but is not enforced by consensus; the build, `run` and `spend` warn about it. |
-| `option.map(..)`, `.unwrap_or_else(..)`, `?` | not yet | `is_some`, `is_none`, `unwrap_or`, `unwrap` and `expect("message")` work. For the rest use `match`, `if let`, `let ... else`, `matches!`. |
+| `option.map(..)`, `.unwrap_or_else(..)` | not yet | `is_some`, `is_none`, `unwrap_or`, `unwrap` and `expect("message")` work, and so does `value?` on an `Option` inside a function that returns `Option`. For the rest use `match`, `if let`, `let ... else`, `matches!`. |
 | `a.checked_add(b)`, `a.wrapping_add(b)`, `a.pow(n)`, `a.clamp(x, y)`, signed `saturating_*` | not yet | `a.min(b)`, `a.max(b)` and unsigned `saturating_sub`, `saturating_add` and `abs_diff` work. Plain `+ - * / %` already reject the spend on overflow; write other logic with `if`. |
 | `amount.to_be_bytes()`, `[x as u8, ..]` from runtime values | not yet | There is no integer-to-bytes conversion. If the bytes are hashed or signed, take them as a `[u8; N]` argument and decode the number from them with shifts. |
 | `array[0] = x`, `array.len()` | not yet | Reading `array[i]` works with a literal or a `usize` variable (`let mut i = 0; while i < 3 { .. array[i] .. }`, `for i in 0..3`, `array[n as usize]`). To change an element build a new array. |
 | Default trait methods; generic functions | not yet | A trait method works when implemented directly for a concrete type in your crate (including `==` and `!=` from `PartialEq`); otherwise write a concrete function. |
 | Closures passed to `Option::map`, `bool::then` and similar | not yet | `match` or `if`. |
 | `usize` in a puzzle's parameters or result; `isize`, `bool as u8`, `u8::try_from(x)`, `enum as u8` | no | `u8`–`u128`/`i8`–`i128` (`usize` is fine as a local, such as a loop counter or `n as usize`), `u8::from(flag)`, `u128::from(x)`, `x.into()`, `x as u8`, `match`. |
-| `&mut T`, `static` items, generic structs | no | Values and reassignment of whole locals, `const` items, structs with named fields or tuple structs such as `struct Point(u8, u64);`. |
+| `&mut T`, `static mut`, generic structs | no | Values and reassignment of whole locals, `const` items or immutable `static` items, structs with named fields or tuple structs such as `struct Point(u8, u64);`. |
 | `assert!(ok, "price is {price}")` | not yet | A literal message without placeholders (`assert!(ok, "price too low")`) or no message. |
 
 These work as in ordinary Rust:
@@ -145,7 +145,12 @@ authenticate installed bytes. See
   local structs and newtypes. A shared reference lowers as the referent's value
   at the point of the borrow, which is what every read through it observes in
   Rust because the referent cannot change while borrowed. Types with interior
-  mutability, mutable references and `static` items remain rejected.
+  mutability and mutable references remain rejected.
+- Immutable `static` items of integers, booleans, byte arrays, tuples, arrays,
+  local structs and newtypes. rustc evaluates the initializer and it is read
+  exactly like a `const` of the same type. `static mut`, statics with interior
+  mutability, statics holding references or `Option`, thread-local and foreign
+  statics remain rejected.
 - Local/SDK helpers, including lifetime-only generics for borrowed and owned trees. Acyclic
   source graphs inline into expressions; self, mutual, and non-tail recursion
   use a closed runtime function table. Type/const generic functions remain rejected.

@@ -106,10 +106,6 @@ fn other_option_methods_and_option_references_remain_rejected() {
             "#[chialisp_oxide::puzzle] pub fn puzzle(v:Option<u8>)->u8{v.unwrap_or_default()}",
         ),
         (
-            "question mark",
-            "fn inner(v:Option<u8>)->Option<u8>{let x=v?;Some(x)} #[chialisp_oxide::puzzle] pub fn puzzle(v:Option<u8>)->Option<u8>{inner(v)}",
-        ),
-        (
             "stored reference",
             "#[chialisp_oxide::puzzle] pub fn puzzle(v:Option<u8>)->bool{let r=&v;let s=r;s.is_some()}",
         ),

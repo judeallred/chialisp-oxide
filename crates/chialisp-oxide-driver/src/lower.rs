@@ -40,6 +40,7 @@ mod survey;
 mod totality;
 mod trait_calls;
 mod trees;
+mod try_option;
 
 pub struct Lowerer<'tcx> {
     tcx: TyCtxt<'tcx>,
@@ -606,7 +607,7 @@ impl<'tcx> Lowerer<'tcx> {
                     }
                     return Ok((Type::Tuple { items }, nodes));
                 }
-                let inner = self.transparent_inner(ty, span)?.ok_or_else(|| self.error(span, "expected a transparent newtype"))?;
+                let inner = self.transparent_inner(ty, span)?.ok_or_else(|| self.error(span, format!("unsupported Rust type `{ty}`; expected a transparent newtype")))?;
                 let lowered = self.lower_type(inner, span, depth + 1)?;
                 if matches!(lowered.0, Type::Callable { .. }) { return Err(self.error(span, "callable values cannot be stored in wrappers")); }
                 return Ok(lowered);
@@ -1105,6 +1106,9 @@ impl<'tcx> Lowerer<'tcx> {
                 if matches!(rust_ty.kind(), ty::FnPtr(..)) {
                     return Err(self.error(span, "constant or static function-pointer values are unsupported; reify a local function item"));
                 }
+                if let Some(value) = self.static_reference(constant.const_, rust_ty, span)? {
+                    return Ok(value);
+                }
                 let ty = self.ty(rust_ty, span)?;
                 if matches!(ty, Type::Optional { .. }) {
                     return self.optional_constant(constant.const_, span);
@@ -1213,6 +1217,20 @@ impl<'tcx> Lowerer<'tcx> {
                     self.ty(current_ty, span)?;
                     variant = Some(index);
                 }
+                ProjectionElem::Downcast(_, index)
+                    if self.flow_shape(current_ty, span)?.is_some() =>
+                {
+                    let shape = self
+                        .flow_shape(current_ty, span)?
+                        .ok_or_else(|| self.error(span, "missing standard ControlFlow metadata"))?;
+                    if index != shape.proceed {
+                        return Err(self.error(
+                            span,
+                            "only the Continue payload of a `?` is read; its residual is always None",
+                        ));
+                    }
+                    variant = Some(index);
+                }
                 ProjectionElem::Deref
                     if matches!(current_ty.kind(), ty::Ref(_, _, ty::Mutability::Not))
                         && self.shared_tree_or_bytes(current_ty, span)? =>
@@ -1231,7 +1249,21 @@ impl<'tcx> Lowerer<'tcx> {
                     variant = Some(index)
                 }
                 ProjectionElem::Field(index, field_ty) => {
-                    if let Some(shape) = self.optional_shape(current_ty, span)? {
+                    if let Some(shape) = self.flow_shape(current_ty, span)? {
+                        let selected = variant.take().ok_or_else(|| {
+                            self.error(span, "`?` payload requires a validated Continue projection")
+                        })?;
+                        if selected != shape.proceed
+                            || index.index() != 0
+                            || self.tcx.erase_and_anonymize_regions(field_ty)
+                                != self.tcx.erase_and_anonymize_regions(shape.item)
+                        {
+                            return Err(self.error(span, "invalid ControlFlow payload field"));
+                        }
+                        value = Expr::OptionalValue(chialisp_oxide_ir::OptionalAccess {
+                            value: Box::new(value),
+                        });
+                    } else if let Some(shape) = self.optional_shape(current_ty, span)? {
                         if !self.constants.borrow().is_empty() {
                             return Err(self.error(span, "optional inspection in borrowed or promoted constants is unsupported"));
                         }

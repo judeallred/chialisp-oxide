@@ -243,6 +243,15 @@ impl<'tcx> Lowerer<'tcx> {
                             );
                             continue;
                         }
+                        if self
+                            .try_call(body, func, args, *destination, span)?
+                            .is_some()
+                        {
+                            pending.push(target.ok_or_else(|| {
+                                self.error(span, "the `?` operator's calls must return")
+                            })?);
+                            continue;
+                        }
                         if self.optional_method(*id) {
                             return Err(self.error(span, "optional lists do not yet support Option methods; use output construction and opaque helper passing"));
                         }
@@ -788,6 +797,10 @@ impl<'tcx> Lowerer<'tcx> {
                     if self.expect_message(body, *place, rvalue, statement_span)? {
                         continue;
                     }
+                    // The residual of `?` can only be None and is never read.
+                    if self.residual_copy(body, *place, rvalue, statement_span)? {
+                        continue;
+                    }
                     if !place.projection.is_empty()
                         && self
                             .named_struct_fields(body.local_decls[place.local].ty, statement_span)?
@@ -1095,7 +1108,27 @@ impl<'tcx> Lowerer<'tcx> {
                         let resolved =
                             negated.or_else(|| self.resolved_trait_callee(body, callee_ty));
                         let id = &resolved.unwrap_or(*id);
-                        if let Some(method) = self.option_method(body, func, args, span)? {
+                        if let Some(call) = self.try_call(body, func, args, *destination, span)? {
+                            let (ty, value) = self.try_value(body, &call, args, &locals, span)?;
+                            self.runtime_bind(
+                                body,
+                                (*destination, ty, value),
+                                &mut locals,
+                                &mut bindings,
+                                runtime,
+                                span,
+                            )?;
+                            self.runtime_block(
+                                body,
+                                target.ok_or_else(|| {
+                                    self.error(span, "the `?` operator's calls must return")
+                                })?,
+                                locals,
+                                path,
+                                runtime,
+                                patterns,
+                            )?
+                        } else if let Some(method) = self.option_method(body, func, args, span)? {
                             let optional = match &method.receiver {
                                 super::option_methods::OptionReceiver::Operand => {
                                     self.operand(body, &args[0].node, &locals, args[0].span)?

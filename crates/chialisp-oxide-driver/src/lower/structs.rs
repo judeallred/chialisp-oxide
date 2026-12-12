@@ -118,12 +118,12 @@ impl<'tcx> Lowerer<'tcx> {
                             || definition.has_dtor(self.tcx)
                             || self.tcx.generics_of(definition.did()).count() != 0 || !args.is_empty()
                             || self.tcx.def_span(definition.did()).from_expansion()
-                        { return Err(self.error(span, "named struct fields require drop-free fixed values; references, enums, generic and owned containers are unsupported")); }
+                        { return Err(self.error(span, format!("named struct fields require drop-free fixed values; references, enums, generic and owned containers are unsupported; found `{current}`"))); }
                         let field = definition.non_enum_variant().fields.iter().next().ok_or_else(|| self.error(span, "missing transparent field"))?;
                         children.push(self.tcx.type_of(field.did).skip_binder());
                     }
                 }
-                _ => return Err(self.error(span, "named struct fields require drop-free fixed values; references, enums, generic and platform-sized types are unsupported")),
+                _ => return Err(self.error(span, format!("named struct fields require drop-free fixed values; references, enums, generic and platform-sized types are unsupported; found `{current}`"))),
             }
             if children.len() > 4096usize.saturating_sub(nodes + pending.len()) {
                 return Err(self.error(span, "named struct type expansion limit exceeded"));

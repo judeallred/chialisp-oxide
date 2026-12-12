@@ -84,6 +84,93 @@ impl<'tcx> Lowerer<'tcx> {
         .map(Some)
     }
 
+    /// A read of an immutable `static` item: an evaluated `&T` constant whose
+    /// pointer names the static's own allocation. The static is local or
+    /// chialisp_oxide, neither `mut`, thread-local nor foreign, and `T` is
+    /// drop-free and `Freeze`, so its initializer is the value every read
+    /// observes. That initializer is evaluated by rustc and decoded with the
+    /// same reviewed plan as a `const` item of type `T`; the reference lowers
+    /// as that value like every other plain shared reference.
+    pub(super) fn static_reference(
+        &self,
+        constant: Const<'tcx>,
+        rust_ty: Ty<'tcx>,
+        span: Span,
+    ) -> Result<Option<Expr>, String> {
+        let ty::Ref(_, referent, ty::Mutability::Not) = rust_ty.kind() else {
+            return Ok(None);
+        };
+        let Const::Val(
+            ConstValue::Scalar(rustc_middle::mir::interpret::Scalar::Ptr(pointer, _)),
+            _,
+        ) = constant
+        else {
+            return Ok(None);
+        };
+        let (provenance, offset) = pointer.into_raw_parts();
+        let Some(GlobalAlloc::Static(definition)) =
+            self.tcx.try_get_global_alloc(provenance.alloc_id())
+        else {
+            return Ok(None);
+        };
+        if !definition.is_local() && !self.allowed_external(definition) {
+            return Err(self.error(span, "static items must be local or chialisp_oxide"));
+        }
+        if self.tcx.static_mutability(definition) != Some(ty::Mutability::Not)
+            || self.tcx.is_thread_local_static(definition)
+            || self.tcx.is_foreign_item(definition)
+        {
+            return Err(self.error(
+                span,
+                "only immutable statics are supported; `static mut`, thread-local and foreign statics are not",
+            ));
+        }
+        let env = ty::TypingEnv::fully_monomorphized();
+        let declared = self
+            .tcx
+            .type_of(definition)
+            .instantiate_identity()
+            .skip_norm_wip();
+        if offset != Size::ZERO
+            || self.tcx.erase_and_anonymize_regions(declared)
+                != self.tcx.erase_and_anonymize_regions(*referent)
+        {
+            return Err(self.error(span, "a static is read only as a whole value"));
+        }
+        if !referent.is_freeze(self.tcx, env) || referent.needs_drop(self.tcx, env) {
+            return Err(self.error(
+                span,
+                "statics must be drop-free values without interior mutability",
+            ));
+        }
+        let ty = self.ty(*referent, span)?;
+        if !matches!(
+            ty,
+            Type::Bool | Type::Int { .. } | Type::Bytes { .. } | Type::Tuple { .. } | Type::Unit
+        ) {
+            return Err(self.error(
+                span,
+                "statics support integers, bool, byte arrays, tuples, fixed arrays and records; use a function for other values",
+            ));
+        }
+        let allocation = self
+            .tcx
+            .eval_static_initializer(definition)
+            .map_err(|_| self.error(span, "unable to evaluate static initializer"))?;
+        let value = Const::Val(
+            ConstValue::Indirect {
+                alloc_id: self.tcx.reserve_and_set_memory_alloc(allocation),
+                offset: Size::ZERO,
+            },
+            *referent,
+        );
+        match ty {
+            Type::Unit => Ok(Some(Expr::Unit)),
+            Type::Bytes { len } => self.bytes_constant(value, *referent, len, span).map(Some),
+            _ => self.aggregate_constant(value, *referent, span).map(Some),
+        }
+    }
+
     fn allocation_bytes(
         &self,
         alloc_id: rustc_middle::mir::interpret::AllocId,

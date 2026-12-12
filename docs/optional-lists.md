@@ -61,8 +61,10 @@ values, admitted tuple/pair payloads and local named records retain their exact
 structural ABI. `Option<State>` can therefore carry an admitted state record or
 an absent result without introducing a custom enum or target memory layout.
 It does not itself enforce a continuation's root, coin identity or successor.
-Generic methods such as `unwrap`, `is_some`, `map` and mutable borrowing remain
-outside this initial inspection profile.
+`is_some`, `is_none`, `unwrap_or`, `unwrap`, `expect` with a literal message, and
+`?` inside a function that returns `Option` are lowered to the same presence and
+payload nodes. Closure-taking methods such as `map`, other methods such as
+`take`, and mutable borrowing remain outside this profile.
 
 ## Extend a list with an optional last element
 
@@ -169,8 +171,10 @@ another checked function. Bounded nesting in admitted tuples, arrays and
 
 The current subset rejects:
 
-- Generic Option methods such as `is_some`, `unwrap`, `map` and `take`.
-  Use the supported by-value patterns instead.
+- Option methods other than `is_some`, `is_none`, `unwrap_or`, `unwrap` and
+  `expect` with a literal message, such as `map` and `take`. Use the supported
+  by-value patterns instead. `?` works on an `Option` inside a function that
+  returns `Option`; `?` on `Result` does not.
 - References to optional values. An optional immutable borrowed `Tree` or
   admitted atom payload is a different supported shape.
 - Owned-tree, `Box`, `Vec`, custom-drop and other unsupported payload types,

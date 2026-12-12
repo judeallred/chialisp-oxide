@@ -276,6 +276,20 @@ impl<'tcx> Lowerer<'tcx> {
             };
             return Ok(Some((condition, none, some)));
         }
+        if let Some(flow) = self.flow_shape(tree.ty(&body.local_decls, self.tcx).ty, span)? {
+            // As above: the tag temporary already captured the logical tag.
+            let tag = Type::Int {
+                bits: 8,
+                signed: false,
+            };
+            let condition = Expr::Binary {
+                kind: BinaryOp::Eq,
+                left: Box::new(self.operand(body, operand, locals, span)?),
+                right: Box::new(self.scalar(flow.proceed_tag, &tag, span)?),
+                ty: tag,
+            };
+            return Ok(Some((condition, flow.exit_tag, flow.proceed_tag)));
+        }
         let shape = self
             .tree_shape(tree.ty(&body.local_decls, self.tcx).ty, span)?
             .ok_or_else(|| {
@@ -386,6 +400,9 @@ impl<'tcx> Lowerer<'tcx> {
         span: Span,
     ) -> Result<Expr, String> {
         if let Some(value) = self.optional_discriminant_value(body, place, locals, span)? {
+            return Ok(value);
+        }
+        if let Some(value) = self.flow_discriminant_value(body, place, locals, span)? {
             return Ok(value);
         }
         // A fieldless enum's value is its variant index.
