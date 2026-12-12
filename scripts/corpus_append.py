@@ -26,7 +26,7 @@ import p2_singleton_evidence as ledger
 
 ROOT = Path(__file__).resolve().parents[1]
 PATH = 'corpus/corpus-append.json'
-PIN = 'b46d23b124c00f3859d3be1a58f6160966d2745aa8b10a9bd31bc2ee948b4262'
+PIN = '86b7d207bb0f98ba5a58e84de5575be4e91ad3155e6f30dc5a86732a186c8dc2'
 PENDING = 'pending_capture_and_review'
 FINAL = 'reviewed_final'
 PROTOCOL = 'chialisp-oxide-corpus-append/v1'

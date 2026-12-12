@@ -20,14 +20,17 @@ impl<'tcx> Lowerer<'tcx> {
         {
             return Err(self.error(
                 span,
-                "only local or chialisp_oxide #[repr(transparent)] structs with exactly one field are supported",
+                format!("only local or chialisp_oxide #[repr(transparent)] structs with exactly one field are supported; found `{rust_ty}`"),
             ));
         }
         if self.tcx.def_span(definition.did()).from_expansion() {
             return Err(self.error(span, "macro-generated newtype declarations are unsupported"));
         }
         if self.tcx.generics_of(definition.did()).count() != 0 || !args.is_empty() {
-            return Err(self.error(span, "generic transparent newtypes are unsupported"));
+            return Err(self.error(
+                span,
+                format!("generic transparent newtypes are unsupported; found `{rust_ty}`"),
+            ));
         }
         if definition.has_dtor(self.tcx) {
             return Err(self.error(

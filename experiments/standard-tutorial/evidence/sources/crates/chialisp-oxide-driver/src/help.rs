@@ -90,8 +90,8 @@ const ADVICE: &[(&str, &str)] = &[
     (
         "do not yet support Option methods",
         "only `is_some`, `is_none`, `unwrap_or`, `unwrap` and `expect` with a literal message \
-         are supported `Option` methods. For `map`, `?` and the rest use `match`, `if let` or \
-         `let ... else`.",
+         are supported `Option` methods, plus `?` inside a function that returns `Option`. For \
+         `map` and the rest use `match`, `if let` or `let ... else`.",
     ),
     (
         "array indices are unsupported",
@@ -106,7 +106,8 @@ const ADVICE: &[(&str, &str)] = &[
     ),
     (
         "ops::Try::branch",
-        "the `?` operator is not supported yet. Use `match` or `let ... else`.",
+        "the `?` operator works only on `Option` inside a function that returns `Option`. \
+         `Result` is not supported yet; use `match` or `let ... else`.",
     ),
     (
         "cmp::Ord::",
