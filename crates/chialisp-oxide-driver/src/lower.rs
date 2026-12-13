@@ -19,6 +19,7 @@ mod arrays;
 mod byte_comparison;
 mod callables;
 mod captured_closures;
+mod closure_calls;
 mod closures;
 mod cons;
 mod constants;

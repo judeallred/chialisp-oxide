@@ -11,8 +11,8 @@
 //! item. `is_some`/`is_none` take `&self`; the borrow temporary is resolved to
 //! the optional place it points at and is never materialized, so references
 //! to `Option` remain closed for every other use. Closure-taking methods
-//! (`map`, `and_then`, `unwrap_or_else`, ...) and methods on `&Option`
-//! values that are not a direct local borrow keep their existing rejection.
+//! are lowered in `closure_calls.rs`, and methods on `&Option` values that
+//! are not a direct local borrow keep their existing rejection.
 //! `?` is lowered separately in `try_option.rs`.
 use rustc_middle::mir::{Body, BorrowKind, Operand, Place, Rvalue, StatementKind};
 use rustc_middle::ty;

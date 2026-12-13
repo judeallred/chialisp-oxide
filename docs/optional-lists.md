@@ -63,8 +63,10 @@ an absent result without introducing a custom enum or target memory layout.
 It does not itself enforce a continuation's root, coin identity or successor.
 `is_some`, `is_none`, `unwrap_or`, `unwrap`, `expect` with a literal message, and
 `?` inside a function that returns `Option` are lowered to the same presence and
-payload nodes. Closure-taking methods such as `map`, other methods such as
-`take`, and mutable borrowing remain outside this profile.
+payload nodes, and so are `map`, `map_or`, `and_then`, `unwrap_or_else`, `is_some_and`
+and `is_none_or` with a closure that uses only its own parameters. Closures that
+read a surrounding variable, other methods such as `take`, and mutable
+borrowing remain outside this profile.
 
 ## Extend a list with an optional last element
 
@@ -172,7 +174,9 @@ another checked function. Bounded nesting in admitted tuples, arrays and
 The current subset rejects:
 
 - Option methods other than `is_some`, `is_none`, `unwrap_or`, `unwrap` and
-  `expect` with a literal message, such as `map` and `take`. Use the supported
+  `expect` with a literal message, and `map`, `map_or`, `and_then`, `unwrap_or_else`,
+  `is_some_and` and `is_none_or` with a parameter-only closure: for example
+  `take`, `filter` or `map_or_else`. Use the supported
   by-value patterns instead. `?` works on an `Option` inside a function that
   returns `Option`; `?` on `Result` does not.
 - References to optional values. An optional immutable borrowed `Tree` or

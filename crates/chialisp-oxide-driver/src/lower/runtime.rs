@@ -243,6 +243,13 @@ impl<'tcx> Lowerer<'tcx> {
                             );
                             continue;
                         }
+                        if self.closure_call(body, func, args, span)?.is_some() {
+                            pending
+                                .push(target.ok_or_else(|| {
+                                    self.error(span, "closure calls must return")
+                                })?);
+                            continue;
+                        }
                         if self
                             .try_call(body, func, args, *destination, span)?
                             .is_some()
@@ -797,6 +804,10 @@ impl<'tcx> Lowerer<'tcx> {
                     if self.expect_message(body, *place, rvalue, statement_span)? {
                         continue;
                     }
+                    // `&closure` for a recognized direct call is never materialized.
+                    if self.closure_receiver_borrow(body, *place, rvalue) {
+                        continue;
+                    }
                     // The residual of `?` can only be None and is never read.
                     if self.residual_copy(body, *place, rvalue, statement_span)? {
                         continue;
@@ -1108,7 +1119,44 @@ impl<'tcx> Lowerer<'tcx> {
                         let resolved =
                             negated.or_else(|| self.resolved_trait_callee(body, callee_ty));
                         let id = &resolved.unwrap_or(*id);
-                        if let Some(call) = self.try_call(body, func, args, *destination, span)? {
+                        if let Some(call) = self.closure_call(body, func, args, span)? {
+                            let function_id =
+                                runtime.ids.get(&call.closure).copied().ok_or_else(|| {
+                                    self.error(
+                                        span,
+                                        "closure call is absent from the validated function table",
+                                    )
+                                })?;
+                            let ty =
+                                self.ty(destination.ty(&body.local_decls, self.tcx).ty, span)?;
+                            let value = self.closure_call_value(
+                                body,
+                                &call,
+                                args,
+                                (function_id, &ty),
+                                &locals,
+                                span,
+                            )?;
+                            self.runtime_bind(
+                                body,
+                                (*destination, ty, value),
+                                &mut locals,
+                                &mut bindings,
+                                runtime,
+                                span,
+                            )?;
+                            self.runtime_block(
+                                body,
+                                target
+                                    .ok_or_else(|| self.error(span, "closure calls must return"))?,
+                                locals,
+                                path,
+                                runtime,
+                                patterns,
+                            )?
+                        } else if let Some(call) =
+                            self.try_call(body, func, args, *destination, span)?
+                        {
                             let (ty, value) = self.try_value(body, &call, args, &locals, span)?;
                             self.runtime_bind(
                                 body,

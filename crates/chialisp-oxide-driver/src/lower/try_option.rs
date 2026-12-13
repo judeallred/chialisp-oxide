@@ -18,7 +18,8 @@
 //!   the function's `None`.
 //!
 //! `bool::then_some(value)` is lowered here too, as `Some(value)` when the
-//! flag is true and `None` otherwise; the closure-taking `then` stays rejected.
+//! flag is true and `None` otherwise; `then` with a closure is in
+//! `closure_calls.rs`.
 //!
 //! The calls are recognized by the actual core `branch` and `from_residual`
 //! language items with `Self` the standard `Option`; the enum by the actual

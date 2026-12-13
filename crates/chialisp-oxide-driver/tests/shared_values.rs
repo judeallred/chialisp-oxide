@@ -178,7 +178,7 @@ fn assertion_macros_report_the_authors_line_not_the_standard_library() {
 fn a_rejection_also_lists_the_other_unsupported_calls_in_the_puzzle() {
     let fixture = Fixture::with_sdk_alias("chialisp_oxide");
     fixture.source(
-        "fn helper(a:u64)->u64{a.wrapping_mul(3)}\n#[chialisp_oxide::puzzle] pub fn puzzle(a:u64,b:u64,v:Option<u64>)->u64{\nlet first=a.checked_add(b).unwrap_or(0);\nlet second=v.map(|x|x+1).unwrap_or(2);\nlet third=a.pow(2);\nfirst+second+third+helper(b)+a.min(b)}",
+        "fn helper(a:u64)->u64{a.wrapping_mul(3)}\n#[chialisp_oxide::puzzle] pub fn puzzle(a:u64,b:u64,v:Option<u64>)->u64{\nlet first=a.checked_add(b).unwrap_or(0);\nlet second=v.filter(|x|*x>1).unwrap_or(2);\nlet third=a.pow(2);\nfirst+second+third+helper(b)+a.min(b)}",
     );
     let lowered = fixture.cargo(true);
     assert!(!lowered.status.success());
@@ -191,7 +191,7 @@ fn a_rejection_also_lists_the_other_unsupported_calls_in_the_puzzle() {
         .split("also calls these functions")
         .nth(1)
         .unwrap_or_else(|| panic!("{error}"));
-    let positions: Vec<_> = ["wrapping_mul", "Option::<T>::map", "::pow"]
+    let positions: Vec<_> = ["wrapping_mul", "Option::<T>::filter", "::pow"]
         .iter()
         .map(|name| note.find(name).unwrap_or_else(|| panic!("{name}: {note}")))
         .collect();

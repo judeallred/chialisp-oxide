@@ -42,8 +42,13 @@ pub fn through_closure(value: u64) -> u64 {
 Its body refers only to its parameter. A closure that reads a surrounding local
 has a capture, even when that value occupies no bytes. The separate closed move
 capture route below admits immutable creation snapshots and concrete local calls.
-Noncapturing direct closure calls still require the explicit pointer coercion;
-returning/storing closure values and generic `F: Fn` helpers remain unsupported.
+A noncapturing closure can also be called directly (`let bump = |v: u8| v + 1;
+bump(x)`) or passed to `Option::{map, map_or, and_then, unwrap_or_else, is_some_and,
+is_none_or}` and `bool::then`; see `lower/closure_calls.rs`. Each call is an
+ordinary call of the closure's function-table entry and the closure runs only
+where Rust runs it. Returning/storing closure values, closures that read a
+surrounding variable without `move`, and generic `F: Fn` helpers remain
+unsupported.
 
 ## Immutable move captures
 
