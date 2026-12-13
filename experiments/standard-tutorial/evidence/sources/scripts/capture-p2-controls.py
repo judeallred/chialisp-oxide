@@ -55,7 +55,9 @@ def native_receipt():
                  and sum(int(passed) for _, passed, _ in results) == 3, 'expected exactly three passing control tests and no failures')
     observations = []
     for name in gate.NAMES:
-        match = re.findall(rf'^{re.escape(name)} digest=([0-9a-f]{{64}}) dollar=([0-9a-f]{{2}})$', text, flags=re.M)
+        # Parallel tests may leave the harness's partial `test ... ` text in
+        # front of an observation; println! keeps each observation whole.
+        match = re.findall(rf'(?:^|\s){re.escape(name)} digest=([0-9a-f]{{64}}) dollar=([0-9a-f]{{2}})$', text, flags=re.M)
         cost.require(len(match) == 1, f'missing or duplicate native observation for {name}')
         observations.append(dict(name=name, digest=match[0][0], dollar=match[0][1]))
     return dict(argv=NATIVE_ARGV, exit_code=result.returncode, tests=3, log_sha256=cost.sha(log), observations=observations)

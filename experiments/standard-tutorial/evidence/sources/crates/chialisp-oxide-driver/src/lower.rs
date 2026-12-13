@@ -1500,10 +1500,7 @@ impl<'tcx> Lowerer<'tcx> {
             Rvalue::Use(operand, _) => self.operand(body, operand, locals, span),
             Rvalue::Ref(_, rustc_middle::mir::BorrowKind::Shared, place)
                 if self.shared_tree_or_bytes(place.ty(&body.local_decls, self.tcx).ty, span)?
-                    || (!place
-                        .projection
-                        .iter()
-                        .any(|element| matches!(element, ProjectionElem::Downcast(..)))
+                    || (self.downcasts_only_through_option(body, *place, span)?
                         && self.plain_shared_value(
                             place.ty(&body.local_decls, self.tcx).ty,
                             span,

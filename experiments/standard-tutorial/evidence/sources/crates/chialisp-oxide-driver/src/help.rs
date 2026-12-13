@@ -77,9 +77,9 @@ const ADVICE: &[(&str, &str)] = &[
     ),
     (
         "named struct fields require drop-free fixed values",
-        "a struct field may be an integer, `bool`, byte array, tuple, fixed array or newtype. \
-         Enums, references, `Option` and containers are not supported as fields yet; pass such \
-         values as separate arguments.",
+        "a struct field may be an integer, `bool`, byte array, tuple, fixed array, newtype, \
+         another struct or an `Option` of those. Enums, references and containers are not \
+         supported as fields yet; pass such values as separate arguments.",
     ),
     (
         "usize is target-dependent",
@@ -108,6 +108,11 @@ const ADVICE: &[(&str, &str)] = &[
         "ops::Try::branch",
         "the `?` operator works only on `Option` inside a function that returns `Option`. \
          `Result` is not supported yet; use `match` or `let ... else`.",
+    ),
+    (
+        "<impl bool>::then`",
+        "`flag.then_some(value)` works; `then` with a closure does not yet. Write \
+         `flag.then_some(value)` or `if flag { Some(value) } else { None }`.",
     ),
     (
         "cmp::Ord::",
@@ -242,6 +247,10 @@ mod tests {
             (
                 "generic call `core::slice::<impl [T]>::iter` is unsupported",
                 "slice and array methods",
+            ),
+            (
+                "generic call `core::bool::<impl bool>::then` is unsupported",
+                "then_some(value)",
             ),
             (
                 "loops are unsupported; the puzzle control flow must be acyclic",

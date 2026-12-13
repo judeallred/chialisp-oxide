@@ -157,8 +157,10 @@ fn native_valid_unsupported_records_fail_closed_without_partial_exports() {
             "pub struct Record{pub item:[&'static u8;0]} #[chialisp_oxide::puzzle] pub fn p(v:Record)->Record{v}",
         ),
         (
-            "option",
-            "pub struct Record{pub item:Option<u8>} #[chialisp_oxide::puzzle] pub fn p(v:Record)->Record{v}",
+            // An Option field is admitted (tests/option_fields.rs); a reference
+            // inside one is not.
+            "option holding a reference",
+            "pub struct Record{pub item:Option<&'static u8>} #[chialisp_oxide::puzzle] pub fn p(v:Record)->Record{v}",
         ),
         (
             "pair",
