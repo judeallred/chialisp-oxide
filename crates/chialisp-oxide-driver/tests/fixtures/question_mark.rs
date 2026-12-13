@@ -47,6 +47,12 @@ pub fn loop_exit(values: [u8; 3], limit: u8) -> Option<u16> {
     total(values, limit)
 }
 
+/// `bool::then_some`; its argument is evaluated even when the flag is false.
+#[chialisp_oxide::puzzle]
+pub fn then_some(flag: bool, a: u8, b: u8) -> Option<u8> {
+    flag.then_some(a + b)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -65,5 +71,8 @@ mod tests {
         assert!(std::panic::catch_unwind(|| direct(Some(250), 10)).is_err());
         assert_eq!(loop_exit([1, 2, 3], 5), Some(6));
         assert_eq!(loop_exit([1, 7, 3], 5), None);
+        assert_eq!(then_some(true, 1, 2), Some(3));
+        assert_eq!(then_some(false, 1, 2), None);
+        assert!(std::panic::catch_unwind(|| then_some(false, 200, 100)).is_err());
     }
 }

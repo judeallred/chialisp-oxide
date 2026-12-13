@@ -14,7 +14,7 @@ use rustc_span::Span;
 impl<'tcx> Lowerer<'tcx> {
     /// Return fields only for the new, closed local named-record profile.
     /// Existing transparent wrappers and SDK representations keep their routes.
-    fn record_fields(
+    pub(super) fn record_fields(
         &self,
         rust_ty: Ty<'tcx>,
         span: Span,
@@ -109,6 +109,11 @@ impl<'tcx> Lowerer<'tcx> {
                 ty::Adt(definition, args) => {
                     if let Some(items) = self.record_fields(current, span)? {
                         children = items;
+                    } else if let Some(shape) = self.optional_shape(current, span)? {
+                        // A standard Option field holds a payload that meets
+                        // this same field profile; its encoding is the
+                        // reviewed optional one (None nil, Some a list).
+                        children.push(shape.item);
                     } else {
                         // Preflight a wrapper's actual declaration BEFORE its
                         // existing helper may query the inner native layout.

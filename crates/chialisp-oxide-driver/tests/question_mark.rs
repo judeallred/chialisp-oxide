@@ -44,7 +44,7 @@ fn question_mark_matches_native_rust_in_both_modes() {
         String::from_utf8_lossy(&output.stderr)
     );
     let programs = fixture.exports();
-    assert_eq!(programs.len(), 4);
+    assert_eq!(programs.len(), 5);
     let cases: &[(&str, &str, Option<&str>)] = &[
         ("sum", "((2) (3))", Some("(5)")),
         ("sum", "(() (3))", Some("()")),
@@ -61,6 +61,10 @@ fn question_mark_matches_native_rust_in_both_modes() {
         ("direct", "((250) 10)", None),
         ("loop_exit", "(0x010203 5)", Some("(6)")),
         ("loop_exit", "(0x010703 5)", Some("()")),
+        ("then_some", "(1 1 2)", Some("(3)")),
+        ("then_some", "(() 1 2)", Some("()")),
+        // The argument overflows before then_some chooses.
+        ("then_some", "(() 200 100)", None),
     ];
     let mut executed = 0;
     for program in &programs {
@@ -94,6 +98,10 @@ fn question_mark_on_other_types_remains_rejected() {
         (
             "Result",
             "fn inner(v:Result<u8,u8>)->Result<u8,u8>{let x=v?;Ok(x)} #[chialisp_oxide::puzzle] pub fn puzzle(v:u8)->u8{match inner(Ok(v)){Ok(x)=>x,Err(e)=>e}}",
+        ),
+        (
+            "bool::then with a closure",
+            "#[chialisp_oxide::puzzle] pub fn puzzle(x:bool)->Option<u8>{x.then(|| 3)}",
         ),
         (
             "map closure",

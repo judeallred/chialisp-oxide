@@ -280,7 +280,7 @@ fn composed_records_do_not_hide_forbidden_fields() {
         "pub struct Bad {pub value:&'static u8}",
         "pub struct Bad {pub value:[&'static u8;0]}",
         "pub struct Bad {pub value:u8} impl Drop for Bad {fn drop(&mut self){}}",
-        "pub struct Bad {pub value:Option<u8>}",
+        "pub struct Bad {pub value:Option<&'static u8>}",
         "pub struct Bad {pub value:chialisp_oxide::Cons<u8,u8>}",
         "pub struct Bad {pub value:std::boxed::Box<u8>}",
     ] {

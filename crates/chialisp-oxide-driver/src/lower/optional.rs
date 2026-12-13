@@ -101,6 +101,28 @@ impl<'tcx> Lowerer<'tcx> {
         }))
     }
 
+    /// Whether every downcast in this place selects a variant of the actual
+    /// standard Option. A match guard borrows a `Some` payload this way, on
+    /// the branch where it exists; `place` still requires the validated Some
+    /// projection. Downcasts of trees and other enums keep their rejection.
+    pub(super) fn downcasts_only_through_option(
+        &self,
+        body: &Body<'tcx>,
+        place: Place<'tcx>,
+        span: Span,
+    ) -> Result<bool, String> {
+        for (base, element) in place.iter_projections() {
+            if matches!(element, rustc_middle::mir::ProjectionElem::Downcast(..))
+                && self
+                    .optional_shape(base.ty(&body.local_decls, self.tcx).ty, span)?
+                    .is_none()
+            {
+                return Ok(false);
+            }
+        }
+        Ok(true)
+    }
+
     /// Query actual standard discriminants; native niche bytes never enter IR.
     pub(super) fn optional_tags(
         &self,
@@ -201,7 +223,15 @@ impl<'tcx> Lowerer<'tcx> {
                     pending.push((*element, depth + 1))
                 }
                 ty::Adt(definition, args) => {
-                    if let Some(fields) = self.cons_fields(ty, span)? {
+                    // Discovery only: a record that is not admitted is refused
+                    // by its own type lowering, never here.
+                    let record = self.record_fields(ty, span).ok().flatten();
+                    if let Some(fields) = record {
+                        if fields.len() > 4096usize.saturating_sub(visited + pending.len()) {
+                            return Err(self.error(span, "optional type discovery limit exceeded"));
+                        }
+                        pending.extend(fields.into_iter().map(|ty| (ty, depth + 1)));
+                    } else if let Some(fields) = self.cons_fields(ty, span)? {
                         if 2 > 4096usize.saturating_sub(visited + pending.len()) {
                             return Err(self.error(span, "optional type discovery limit exceeded"));
                         }

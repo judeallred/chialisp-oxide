@@ -25,7 +25,7 @@ statements are still reported one at a time.
 | `amount.to_be_bytes()`, `[x as u8, ..]` from runtime values | not yet | There is no integer-to-bytes conversion. If the bytes are hashed or signed, take them as a `[u8; N]` argument and decode the number from them with shifts. |
 | `array[0] = x`, `array.len()` | not yet | Reading `array[i]` works with a literal or a `usize` variable (`let mut i = 0; while i < 3 { .. array[i] .. }`, `for i in 0..3`, `array[n as usize]`). To change an element build a new array. |
 | Default trait methods; generic functions | not yet | A trait method works when implemented directly for a concrete type in your crate (including `==` and `!=` from `PartialEq`); otherwise write a concrete function. |
-| Closures passed to `Option::map`, `bool::then` and similar | not yet | `match` or `if`. |
+| Closures passed to `Option::map`, `bool::then` and similar | not yet | `match` or `if`; `flag.then_some(value)` works. |
 | `usize` in a puzzle's parameters or result; `isize`, `bool as u8`, `u8::try_from(x)`, `enum as u8` | no | `u8`–`u128`/`i8`–`i128` (`usize` is fine as a local, such as a loop counter or `n as usize`), `u8::from(flag)`, `u128::from(x)`, `x.into()`, `x as u8`, `match`. |
 | `&mut T`, `static mut`, generic structs | no | Values and reassignment of whole locals, `const` items or immutable `static` items, structs with named fields or tuple structs such as `struct Point(u8, u64);`. |
 | `assert!(ok, "price is {price}")` | not yet | A literal message without placeholders (`assert!(ok, "price too low")`) or no message. |
@@ -37,9 +37,11 @@ These work as in ordinary Rust:
   `#[repr(transparent)]` newtypes, and methods taking `self` or `&self`;
 - enums whose variants carry no data: as parameters, results, constants and locals, with
   `match`, `matches!` and derived `==`/`!=`;
-- `Option<T>` arguments and values with `match`/`if let`/`let ... else` and the
-  methods `is_some`, `is_none`, `unwrap_or`, `unwrap` and `expect`;
-- `if`, `match` on integers and booleans, early `return`;
+- `Option<T>` arguments, values and struct fields with `match`/`if let`/`let ... else`,
+  the methods `is_some`, `is_none`, `unwrap_or`, `unwrap` and `expect`, `?` inside a
+  function that returns `Option`, and `flag.then_some(value)`;
+- `if`, `match` on integers and booleans, match guards (`Some(v) if v > 3 => ..`) and
+  `ref` bindings, early `return`;
 - `while`, `loop` with `break` and `continue`, `for i in start..end` and
   `for i in start..=end` over integers, and `for x in array` over a fixed array,
   including nested loops;

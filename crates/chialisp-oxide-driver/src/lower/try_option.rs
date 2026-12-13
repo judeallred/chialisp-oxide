@@ -17,6 +17,9 @@
 //!   use other than `from_residual` fails closed, and `from_residual` returns
 //!   the function's `None`.
 //!
+//! `bool::then_some(value)` is lowered here too, as `Some(value)` when the
+//! flag is true and `None` otherwise; the closure-taking `then` stays rejected.
+//!
 //! The calls are recognized by the actual core `branch` and `from_residual`
 //! language items with `Self` the standard `Option`; the enum by the actual
 //! `Continue` and `Break` variant language items. `?` on `Result`, on a local
@@ -44,6 +47,9 @@ pub(super) enum TryCall<'tcx> {
     Branch { item: Ty<'tcx> },
     /// `FromResidual::from_residual(residual)`: the destination is `None`.
     FromResidual { item: Ty<'tcx> },
+    /// `bool::then_some(flag, value)`: `Some(value)` when the flag is true.
+    /// The value is an ordinary argument, already evaluated either way.
+    ThenSome { item: Ty<'tcx> },
 }
 
 impl<'tcx> Lowerer<'tcx> {
@@ -181,6 +187,9 @@ impl<'tcx> Lowerer<'tcx> {
         let ty::FnDef(id, generic) = func.ty(&body.local_decls, self.tcx).kind() else {
             return Ok(None);
         };
+        if let Some(item) = self.bool_then_some(*id, generic.skip_binder(), args, body, span)? {
+            return Ok(Some(TryCall::ThenSome { item }));
+        }
         let language = self.tcx.lang_items();
         let branch = language.get(LangItem::TryTraitBranch) == Some(*id);
         let residual = language.get(LangItem::TryTraitFromResidual) == Some(*id);
@@ -222,6 +231,54 @@ impl<'tcx> Lowerer<'tcx> {
         }
     }
 
+    /// The inherent `then_some` of the primitive `bool` in core, producing the
+    /// standard Option of its one type argument.
+    fn bool_then_some(
+        &self,
+        id: rustc_hir::def_id::DefId,
+        generic: ty::GenericArgsRef<'tcx>,
+        args: &[Spanned<Operand<'tcx>>],
+        body: &Body<'tcx>,
+        span: Span,
+    ) -> Result<Option<Ty<'tcx>>, String> {
+        let Some(option) = self.tcx.lang_items().option_type() else {
+            return Ok(None);
+        };
+        if id.is_local()
+            || id.krate != option.krate
+            || self.tcx.item_name(id).as_str() != "then_some"
+            || args.len() != 2
+            || generic.len() != 1
+        {
+            return Ok(None);
+        }
+        let Some(implementation) = self.tcx.impl_of_assoc(id) else {
+            return Ok(None);
+        };
+        if self.tcx.def_kind(implementation) != (rustc_hir::def::DefKind::Impl { of_trait: false })
+            || !self.tcx.type_of(implementation).skip_binder().is_bool()
+        {
+            return Ok(None);
+        }
+        let Some(item) = generic[0].as_type() else {
+            return Ok(None);
+        };
+        if !args[0].node.ty(&body.local_decls, self.tcx).is_bool()
+            || args[1].node.ty(&body.local_decls, self.tcx) != item
+        {
+            return Ok(None);
+        }
+        let optional = ty::Ty::new_adt(
+            self.tcx,
+            self.tcx.adt_def(option),
+            self.tcx.mk_args(&[item.into()]),
+        );
+        if self.optional_shape(optional, span)?.is_none() {
+            return Ok(None);
+        }
+        Ok(Some(item))
+    }
+
     /// The lowered destination type and value of a recognized call.
     pub(super) fn try_value(
         &self,
@@ -237,6 +294,23 @@ impl<'tcx> Lowerer<'tcx> {
                     item: Box::new(self.ty(*item, span)?),
                 };
                 Ok((ty, self.operand(body, &args[0].node, locals, args[0].span)?))
+            }
+            TryCall::ThenSome { item } => {
+                let item = self.ty(*item, span)?;
+                let flag = self.operand(body, &args[0].node, locals, args[0].span)?;
+                let value = self.operand(body, &args[1].node, locals, args[1].span)?;
+                Ok((
+                    Type::Optional {
+                        item: Box::new(item.clone()),
+                    },
+                    Expr::If {
+                        condition: Box::new(flag),
+                        then_value: Box::new(Expr::OptionalSome {
+                            value: Box::new(value),
+                        }),
+                        else_value: Box::new(Expr::OptionalNone { item }),
+                    },
+                ))
             }
             // The residual is never read: it can only be None.
             TryCall::FromResidual { item } => {

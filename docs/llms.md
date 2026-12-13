@@ -138,8 +138,8 @@ Use ordinary by-value `match`, `if let` or `matches!` for an admitted
 None is exact nil and Some is one proper-list element containing a completely
 validated payload. The strict export environment adds its usual argument list,
 so a single None argument is `(())`, not a missing environment argument.
-Local state records can be carried as `Option<State>` while their own field
-profile remains closed. `is_some`, `is_none`, `unwrap_or`, `unwrap` and `expect` work, and so does `?` on an
+Local state records can be carried as `Option<State>`, and a record field may
+itself be an `Option` of an admitted field type. `is_some`, `is_none`, `unwrap_or`, `unwrap` and `expect` work, and so does `?` on an
 `Option` inside a function that returns `Option`; other Option methods (`map`), `?` on
 `Result`, `&Option` values, enums that carry data and Some CTFE remain unsupported. Version-6/7 optional
 exports retain their previous output-only contracts. Read
