@@ -29,6 +29,20 @@ impl<'tcx> Lowerer<'tcx> {
         target: Ty<'tcx>,
         span: Span,
     ) -> Result<(DefId, Type, usize), String> {
+        self.zero_closure_plan(source, target, span, false)
+    }
+
+    /// `any_kind` admits FnMut/FnOnce closure kinds for direct calls of a
+    /// closure with no captures (`lower/closure_calls.rs`): with an empty
+    /// environment the receiver holds nothing and is never read, so its kind
+    /// cannot change a result. Pointer coercions keep requiring Fn.
+    pub(super) fn zero_closure_plan(
+        &self,
+        source: Ty<'tcx>,
+        target: Ty<'tcx>,
+        span: Span,
+        any_kind: bool,
+    ) -> Result<(DefId, Type, usize), String> {
         let ty::Closure(id, args) = source.kind() else {
             return Err(self.error(span, "closure coercion requires an actual compiler closure"));
         };
@@ -72,7 +86,7 @@ impl<'tcx> Lowerer<'tcx> {
                 "only zero-environment noncapturing closure coercions are supported",
             ));
         }
-        if c.kind() != ty::ClosureKind::Fn
+        if (!any_kind && c.kind() != ty::ClosureKind::Fn)
             || source.needs_drop(self.tcx, ty::TypingEnv::post_analysis(self.tcx, ancestor))
         {
             return Err(self.error(
@@ -226,8 +240,20 @@ impl<'tcx> Lowerer<'tcx> {
             ));
         }
         let receiver = body.local_decls[Local::from_usize(1)].ty;
-        if !matches!(receiver.kind(),ty::Ref(_,inner,ty::Mutability::Not) if *inner==plan.original)
-        {
+        let ty::Closure(_, closure_args) = plan.original.kind() else {
+            return Err(self.error(span, "closure plan lost its original closure type"));
+        };
+        // Only the zero-capture call route registers FnMut/FnOnce kinds.
+        let exact = match closure_args.as_closure().kind() {
+            ty::ClosureKind::Fn => {
+                matches!(receiver.kind(),ty::Ref(_,inner,ty::Mutability::Not) if *inner==plan.original)
+            }
+            ty::ClosureKind::FnMut => {
+                matches!(receiver.kind(),ty::Ref(_,inner,ty::Mutability::Mut) if *inner==plan.original)
+            }
+            ty::ClosureKind::FnOnce => receiver == plan.original,
+        };
+        if !exact {
             return Err(self.error(
                 span,
                 "closure receiver is not a shared reference to its exact original type",
@@ -363,6 +389,9 @@ impl<'tcx> Lowerer<'tcx> {
                     StatementKind::StorageLive(_)
                     | StatementKind::StorageDead(_)
                     | StatementKind::Nop => (),
+                    // `&closure` feeding only a recognized direct call.
+                    StatementKind::Assign(a)
+                        if !receiver && self.closure_receiver_borrow(body, a.0, &a.1) => {}
                     StatementKind::Assign(a) if !receiver && set.contains(&a.0.local) => {
                         self.metadata_closure_assignment(body, a.0, &a.1, s.source_info.span)?;
                     }
@@ -398,13 +427,21 @@ impl<'tcx> Lowerer<'tcx> {
                     return Err(self.error(s.source_info.span,"closure values/receivers may only be constructed, copied and safely coerced; reference, call, projection and storage uses are unsupported"));
                 }
             }
-            scan.visit_terminator(
-                data.terminator(),
-                Location {
-                    block,
-                    statement_index: data.statements.len(),
-                },
-            );
+            // A recognized closure call consumes the closure without
+            // materializing it; its other operands are not closures.
+            let consumed = matches!(&data.terminator().kind,
+                mir::TerminatorKind::Call { func, args, .. }
+                    if !receiver
+                        && self.closure_call(body, func, args, data.terminator().source_info.span)?.is_some());
+            if !consumed {
+                scan.visit_terminator(
+                    data.terminator(),
+                    Location {
+                        block,
+                        statement_index: data.statements.len(),
+                    },
+                );
+            }
             if scan.bad || scan.work > super::MAX_EXPRESSION_WORK {
                 return Err(self.error(
                     body.span,

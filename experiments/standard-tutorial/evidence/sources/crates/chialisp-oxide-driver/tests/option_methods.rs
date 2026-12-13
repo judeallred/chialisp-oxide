@@ -89,8 +89,8 @@ fn option_methods_match_native_rust_in_both_modes() {
 fn other_option_methods_and_option_references_remain_rejected() {
     for (label, source) in [
         (
-            "map",
-            "#[chialisp_oxide::puzzle] pub fn puzzle(v:Option<u8>)->Option<u8>{v.map(|x|x+1)}",
+            "map with a capturing closure",
+            "#[chialisp_oxide::puzzle] pub fn puzzle(v:Option<u8>,k:u8)->Option<u8>{v.map(|x|x+k)}",
         ),
         (
             // A literal message works (tests/conversions.rs); a computed one does not.
@@ -98,8 +98,8 @@ fn other_option_methods_and_option_references_remain_rejected() {
             "fn m()->&'static str{\"needed\"} #[chialisp_oxide::puzzle] pub fn puzzle(v:Option<u8>)->u8{v.expect(m())}",
         ),
         (
-            "unwrap_or_else",
-            "#[chialisp_oxide::puzzle] pub fn puzzle(v:Option<u8>)->u8{v.unwrap_or_else(||3)}",
+            "unwrap_or_else with a capturing closure",
+            "#[chialisp_oxide::puzzle] pub fn puzzle(v:Option<u8>,k:u8)->u8{v.unwrap_or_else(||k)}",
         ),
         (
             "unwrap_or_default",

@@ -242,14 +242,26 @@ impl<'tcx> Lowerer<'tcx> {
         definition: DefId,
         body: &Body<'tcx>,
     ) -> Result<Vec<(DefId, Type, usize)>, String> {
+        // Directly called zero-capture closures are registered first, so the
+        // closure-local scan below sees their validated plans.
+        let closure_targets = self.closure_call_targets(body)?;
         if !body
             .local_decls
             .iter()
             .any(|local| matches!(local.ty.kind(), ty::FnPtr(..)))
         {
-            return Ok(vec![]);
+            if !closure_targets.is_empty() {
+                if !definition.is_local() {
+                    return Err(self.error(
+                        body.span,
+                        "closure calls are restricted to local source bodies",
+                    ));
+                }
+                self.validate_closure_locals(body)?;
+            }
+            return Ok(closure_targets);
         }
-        let mut references = Vec::new();
+        let mut references = closure_targets;
         let mut active = body
             .args_iter()
             .any(|local| matches!(body.local_decls[local].ty.kind(), ty::FnPtr(..)));

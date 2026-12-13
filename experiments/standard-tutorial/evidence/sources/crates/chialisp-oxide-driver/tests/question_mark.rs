@@ -100,12 +100,12 @@ fn question_mark_on_other_types_remains_rejected() {
             "fn inner(v:Result<u8,u8>)->Result<u8,u8>{let x=v?;Ok(x)} #[chialisp_oxide::puzzle] pub fn puzzle(v:u8)->u8{match inner(Ok(v)){Ok(x)=>x,Err(e)=>e}}",
         ),
         (
-            "bool::then with a closure",
-            "#[chialisp_oxide::puzzle] pub fn puzzle(x:bool)->Option<u8>{x.then(|| 3)}",
+            "bool::then with a capturing closure",
+            "#[chialisp_oxide::puzzle] pub fn puzzle(x:bool,k:u8)->Option<u8>{x.then(|| k)}",
         ),
         (
-            "map closure",
-            "#[chialisp_oxide::puzzle] pub fn puzzle(v:Option<u8>)->Option<u8>{v.map(|x|x+1)}",
+            "map with a capturing closure",
+            "#[chialisp_oxide::puzzle] pub fn puzzle(v:Option<u8>,k:u8)->Option<u8>{v.map(|x|x+k)}",
         ),
     ] {
         let fixture = Fixture::with_sdk_alias("chialisp_oxide");

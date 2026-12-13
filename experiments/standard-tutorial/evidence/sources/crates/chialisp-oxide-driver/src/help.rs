@@ -89,9 +89,10 @@ const ADVICE: &[(&str, &str)] = &[
     ),
     (
         "do not yet support Option methods",
-        "only `is_some`, `is_none`, `unwrap_or`, `unwrap` and `expect` with a literal message \
-         are supported `Option` methods, plus `?` inside a function that returns `Option`. For \
-         `map` and the rest use `match`, `if let` or `let ... else`.",
+        "supported `Option` methods are `is_some`, `is_none`, `unwrap_or`, `unwrap`, `expect` \
+         with a literal message and `?` inside a function that returns `Option`, plus `map`, \
+         `map_or`, `and_then`, `unwrap_or_else`, `is_some_and` and `is_none_or` with a closure that uses \
+         only its own parameters. For the rest use `match`, `if let` or `let ... else`.",
     ),
     (
         "array indices are unsupported",
@@ -111,8 +112,8 @@ const ADVICE: &[(&str, &str)] = &[
     ),
     (
         "<impl bool>::then`",
-        "`flag.then_some(value)` works; `then` with a closure does not yet. Write \
-         `flag.then_some(value)` or `if flag { Some(value) } else { None }`.",
+        "`flag.then(|| value)` works only with a closure that uses no surrounding variables. \
+         Write `flag.then_some(value)` or `if flag { Some(value) } else { None }`.",
     ),
     (
         "cmp::Ord::",
@@ -137,13 +138,15 @@ const ADVICE: &[(&str, &str)] = &[
     ),
     (
         "only ordinary explicit move closures",
-        "closures passed to library methods such as `Option::map` or `bool::then` are not \
-         supported. Use `match` or `if` instead.",
+        "a closure passed to `Option::map`, `bool::then` and similar methods may use only its \
+         own parameters; one that reads a local variable is not supported yet. Use `match` or `if` \
+         instead.",
     ),
     (
         "captured closure compiler slots",
-        "closures passed to library methods such as `Option::map` or `bool::then` are not \
-         supported. Use `match` or `if` instead.",
+        "a closure passed to `Option::map`, `bool::then` and similar methods may use only its \
+         own parameters; one that reads a local variable is not supported yet. Use `match` or `if` \
+         instead.",
     ),
     (
         "byte equality supports only",

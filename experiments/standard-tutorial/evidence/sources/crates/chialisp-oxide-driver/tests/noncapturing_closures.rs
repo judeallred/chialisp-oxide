@@ -244,8 +244,10 @@ fn native_valid_closure_extensions_stay_outside_zero_environment_profile() {
             "fn good(x:u64)->u64{x+1} #[chialisp_oxide::puzzle] pub fn puzzle(c:bool,x:u64)->u64{let f:fn(u64)->u64=if c{good}else{|n|vec![n][0]};f(x)}",
         ),
         (
-            "direct Fn call",
-            "#[chialisp_oxide::puzzle] pub fn puzzle(x:u64)->u64{let f=|n:u64|n+1;f(x)}",
+            // A direct call is admitted (tests/closure_calls.rs); calling
+            // through a stored reference to the closure is not.
+            "direct Fn call through a stored reference",
+            "#[chialisp_oxide::puzzle] pub fn puzzle(x:u64)->u64{let f=|n:u64|n+1;let r=&f;let s=r;s(x)}",
         ),
         (
             "mutable closure intermediate",
