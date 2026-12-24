@@ -131,3 +131,8 @@ on chain, so this gap matters and is the main compiler work ahead.
   [compiler approach](docs/compiler-approach.md).
 - [AGENTS.md](AGENTS.md) for contributing to the compiler and evidence pipeline.
 - [Puzzle sources](puzzles) and the smallest [consumer example](examples/cargo-puzzles).
+
+## License
+
+[MIT](LICENSE). Third-party code included here, such as `vendor/rue-lir` and the
+sources under `corpus/upstream`, keeps its own license.
